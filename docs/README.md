@@ -1,7 +1,9 @@
 # Docs
 
-- `TEO-claude-code-build-spec.pdf` — Build spec v1.0 (2 Dec 2026). Wins over the older briefs where they conflict.
-- `one-page-brief.md` — **MISSING.** Original one-page brief; not yet supplied.
-- `creative-brief.md` — **MISSING.** Original creative brief; not yet supplied.
+The single source of truth for TEO is the build spec:
 
-The build spec (Phase 1) asks for both original briefs to be saved here. Add them when available.
+- [`TEO-claude-code-build-spec.pdf`](./TEO-claude-code-build-spec.pdf) — Build spec v1.0 (2 Dec 2026).
+
+The spec already includes everything from the original briefs, so they are not kept in this repo. `CLAUDE.md` at the repo root is §1 of the spec, copied word for word.
+
+Note on design: the design system follows the spec's §4 rules directly. A Hallmark pass will be run over it later.

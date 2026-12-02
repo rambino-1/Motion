@@ -1,6 +1,6 @@
 # TEO — Salary Reality Check
 
-A ~40-second, six-question quiz for expats in Dubai. See `CLAUDE.md` for the rules and `docs/` for the build spec.
+A ~40-second, six-question quiz for expats in Dubai. See `CLAUDE.md` for the rules and [`docs/TEO-claude-code-build-spec.pdf`](docs/TEO-claude-code-build-spec.pdf) — the single source of truth.
 
 ## Develop
 
