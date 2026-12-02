@@ -34,7 +34,7 @@ export const ar: Messages = {
     consentShare: "شاركوا ملفي مع مسؤولي التوظيف وعلامات تجارية مختارة (مثل محلات التجزئة) لعروض شغل وعروض مخصصة لي. أقدر أوقفها في أي وقت.",
     never: "ما نعرض اسمك أو راتبك للعامة أبداً.",
     skip: "تخطي — اعرض فئتي بس",
-    errorName: "اكتب اسمك الأول.",
+    errorName: "يُرجى إدخال الاسم الأول.", // [UPDATED; gender-neutral]
     errorEmail: "البريد الإلكتروني غير صحيح.",
     blurredLabel: "نتيجتك، مقفلة",
   },
@@ -76,12 +76,17 @@ export const ar: Messages = {
       hint: "الرقم التقريبي يكفي.",
       error: "يُرجى إدخال مبلغ شهري.",
     },
+    hours: {
+      // [NEW; DRAFT — gender-neutral, needs native review]
+      prompt: "كم عدد ساعات عملك في الأسبوع؟",
+      options: { 10: "10 أو أقل", 20: "20", 40: "40", 60: "60 أو أكثر" },
+    },
     housing: {
       prompt: "كم إيجارك الشهري؟", // [UPDATED; DRAFT — gender-neutral]
       hint: "الإيجار الشهري أو حصتك منه.", // [NEW]
-      companyHint: "سكن الشركة؟ خلّها 0 أو اكتب مساهمتك.", // [NEW]
+      companyHint: "سكن الشركة؟ يمكن ترك الرقم 0 أو إدخال مساهمتك.", // [UPDATED; gender-neutral]
       chips: { company_provides: "السكن من الشركة", shared_room: "غرفة مشتركة" },
-      error: "اكتب إيجارك الشهري، أو اختر السكن من الشركة.", // [NEW]
+      error: "يُرجى إدخال الإيجار الشهري، أو اختيار «السكن من الشركة».", // [UPDATED; gender-neutral]
     },
     dependents: {
       prompt: "مين يعتمد عليك؟",
@@ -107,12 +112,6 @@ export const ar: Messages = {
         shopping: "التسوق",
       }, // [NEW]
     },
-    home: {
-      prompt: "وين بلدك؟ (اختياري)",
-      search: "ابحث عن دولة", // [NEW]
-      skip: "تخطي",
-      cta: "شوف نتيجتي", // [NEW]
-    },
   },
   reveal: {
     beats: ["نحسب دراهمك…", "نشوف الإيجار…", "نحدد فئتك…"],
@@ -124,9 +123,6 @@ export const ar: Messages = {
     tiles: {
       moneyLeft: "يتبقى لك كل شهر", // [NEW]
       housingShare: "من راتبك على السكن", // [NEW]
-      home: (country: string) => `راتبك بعملة ${country}`, // [NEW]
-      addHome: "أضف بلدك", // [NEW]
-      fxNote: (source: string) => `تحويل تقريبي · ${source}`, // [NEW]
     },
     benchmarks: "بناءً على مؤشرات منشورة.", // [NEW]
     disclaimer:

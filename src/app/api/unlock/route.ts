@@ -4,7 +4,7 @@ import { CONSENT_COPY_VERSION } from "@/lib/supabase/env";
 import { PRODUCT } from "@/config/product";
 import { score, toScoreInput } from "@/lib/scoring";
 import { isLocale } from "@/i18n/config";
-import { DEPENDENTS, HOUSING_CHIPS, WORK_STATUS, SEND_SAVE, SPEND, type Answers } from "@/lib/quiz/types";
+import { DEPENDENTS, HOUSING_CHIPS, WEEKLY_HOURS, WORK_STATUS, SEND_SAVE, SPEND, type Answers } from "@/lib/quiz/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -19,12 +19,13 @@ function parseAnswers(a: unknown): Answers | null {
   const answers: Answers = {
     workStatus,
     pay: workStatus === "not_working" ? null : num(x.pay),
+    weeklyHours:
+      workStatus === "not_working" ? null : (WEEKLY_HOURS as readonly number[]).includes(x.weeklyHours as number) ? (x.weeklyHours as Answers["weeklyHours"]) : null,
     housingCost: num(x.housingCost),
     housingChips: [...new Set(chips)],
     dependents: oneOf(x.dependents, DEPENDENTS),
     sendSave: oneOf(x.sendSave, SEND_SAVE),
     biggestSpend: oneOf(x.biggestSpend, SPEND),
-    homeCountry: typeof x.homeCountry === "string" && /^[A-Z]{2}$/.test(x.homeCountry) ? x.homeCountry : null,
   };
   return toScoreInput(answers) ? answers : null;
 }
@@ -48,7 +49,6 @@ export async function POST(req: Request) {
   if (!answers) return NextResponse.json({ error: "invalid_answers" }, { status: 400 });
 
   const result = score(toScoreInput(answers)!);
-  const home = body.home as { code?: unknown; amount?: unknown; source?: unknown } | null | undefined;
 
   const db = getAdmin();
   if (!db) return NextResponse.json({ ok: true, saved: false, token: null, tier: result.tier }); // preview mode
@@ -70,13 +70,11 @@ export async function POST(req: Request) {
       lead_id: lead.id,
       product: PRODUCT,
       work_status: answers.workStatus,
+      weekly_hours: answers.weeklyHours,
       answers,
       tier: result.tier,
       money_left: result.moneyLeft,
       housing_share: result.housingShare,
-      home_currency_amount: typeof home?.amount === "number" ? Math.round(home.amount) : null,
-      home_currency_code: typeof home?.code === "string" && /^[A-Z]{3}$/.test(home.code) ? home.code : null,
-      fx_source: typeof home?.source === "string" ? home.source.slice(0, 80) : null,
       locale,
     }),
   ]);

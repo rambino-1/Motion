@@ -7,7 +7,6 @@ import { Button, DirhamAmount } from "@/components/ui";
 import { TIER_ACCENTS, type TierId } from "@/design/tokens";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import { countryByCode } from "@/lib/quiz/countries";
 import type { Answers } from "@/lib/quiz/types";
 import { track } from "@/lib/analytics";
 import { TIER_ACCENTS as ACCENTS } from "@/design/tokens";
@@ -19,7 +18,6 @@ export type ResultData = {
   /** null when not working right now (no income to compare against). */
   moneyLeft: number | null;
   housingShare: number | null;
-  home: { code: string; amount: number; source: string } | null;
 };
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "");
@@ -49,7 +47,6 @@ export function ResultView({
   const router = useRouter();
   const accent = TIER_ACCENTS[data.tier];
   const tier = m.tiers[data.tier];
-  const country = countryByCode(data.answers.homeCountry);
 
   async function share() {
     const text = m.result.shareText(tier.name);
@@ -92,7 +89,7 @@ export function ResultView({
           </div>
         ) : (
         <>
-        {/* No income right now: tier (+ guide) only — no money-left, housing share or home-currency tiles. */}
+        {/* No income right now: tier (+ guide) only — no money-left or housing-share tiles. */}
         {data.moneyLeft !== null && data.housingShare !== null && (
         <>
         <div className="-mt-12 mb-4 flex flex-col gap-3">
@@ -102,25 +99,6 @@ export function ResultView({
           <Tile label={m.result.tiles.housingShare}>
             <span dir="ltr">{Math.round(data.housingShare)}%</span>
           </Tile>
-          {country && data.home ? (
-            <Tile label={m.result.tiles.home(country[locale])} note={m.result.tiles.fxNote(data.home.source)}>
-              <span dir="ltr">
-                {new Intl.NumberFormat("en-US", { style: "currency", currency: data.home.code, currencyDisplay: "code", maximumFractionDigits: 0 })
-                  .format(data.home.amount)
-                  .replace(/ /g, " ")}
-              </span>
-            </Tile>
-          ) : country ? null /* country chosen but FX unavailable: hide the tile (spec §5) */ : (
-            <Link
-              href="/quiz?step=home"
-              className="glass flex min-h-16 items-center justify-between rounded-[20px] border-dashed! border-ink/20! px-5 font-semibold shadow-none"
-            >
-              {m.result.tiles.addHome}
-              <span aria-hidden="true" className="text-xl">
-                +
-              </span>
-            </Link>
-          )}
         </div>
         <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
         </>

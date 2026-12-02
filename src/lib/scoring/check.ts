@@ -10,7 +10,7 @@ for (const [tier, answers] of Object.entries(FIXTURES)) {
   console.log(`${pass ? "PASS" : "FAIL"} ${tier.padEnd(13)} → ${r.tier} (${r.reason}) left=${r.moneyLeft} housing=${r.housingShare}%`);
 }
 // Not working right now: no income → no money-left / housing share, PLACEHOLDER tier.
-const ni = score(toScoreInput({ ...FIXTURES.saver, workStatus: "not_working", pay: null })!);
+const ni = score(toScoreInput({ ...FIXTURES.saver, workStatus: "not_working", pay: null, weeklyHours: null })!);
 const niPass = ni.moneyLeft === null && ni.housingShare === null && ni.reason === "no_income";
 ok &&= niPass;
 console.log(`${niPass ? "PASS" : "FAIL"} not_working   → ${ni.tier} (${ni.reason})`);

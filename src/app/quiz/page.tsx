@@ -1,18 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { AmountField, AnswerRows, Backdrop, Button, Chip, ProgressBar } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import { COUNTRIES } from "@/lib/quiz/countries";
 import {
   DEPENDENTS,
   HOUSING_CHIPS,
   SEND_SAVE,
   SPEND,
+  WEEKLY_HOURS,
   WORK_STATUS,
   requiredCount,
   stepsFor,
@@ -40,11 +40,6 @@ export default function QuizPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
-  // "Add your home country" from the result screen jumps straight to that question.
-  useEffect(() => {
-    if (hydrated && new URLSearchParams(window.location.search).get("step") === "home") setIndex(stepsFor(answers).indexOf("home"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated]);
 
   function next() {
     setError(undefined);
@@ -65,7 +60,6 @@ export default function QuizPage() {
 
   if (!hydrated) return <AppShell footer={false}>{null}</AppShell>;
 
-  const onHome = step === "home";
   const required = requiredCount(steps);
   const label = q.progress(index + 1, steps.length);
 
@@ -86,7 +80,7 @@ export default function QuizPage() {
               </svg>
             </button>
             <div className="flex-1">
-              <ProgressBar step={onHome ? required : index + 1} total={required} label={label} />
+              <ProgressBar step={index + 1} total={required} label={label} />
             </div>
           </div>
           <p className="t-small mb-6 font-semibold text-grey" aria-live="polite">
@@ -94,7 +88,7 @@ export default function QuizPage() {
           </p>
 
           <section key={step} className="teo-enter flex flex-1 flex-col">
-            {step === "work" && <WorkStatusPills value={answers.workStatus} onPick={(v) => pickAndAdvance({ workStatus: v, ...(v === "not_working" ? { pay: null } : {}) })} />}
+            {step === "work" && <WorkStatusPills value={answers.workStatus} onPick={(v) => pickAndAdvance({ workStatus: v, ...(v === "not_working" ? { pay: null, weeklyHours: null } : {}) })} />}
 
             {step === "pay" && (
               <Numeric
@@ -105,6 +99,15 @@ export default function QuizPage() {
                 error={error}
                 onSubmit={() => (answers.pay && answers.pay > 0 ? next() : setError(q.pay.error))}
                 cta={m.common.continue}
+              />
+            )}
+
+            {step === "hours" && (
+              <PillQuestion
+                prompt={q.hours.prompt}
+                options={WEEKLY_HOURS.map((h) => ({ value: h, label: q.hours.options[h] }))}
+                value={answers.weeklyHours}
+                onPick={(weeklyHours) => pickAndAdvance({ weeklyHours })}
               />
             )}
 
@@ -195,7 +198,6 @@ export default function QuizPage() {
               </>
             )}
 
-            {step === "home" && <HomeCountry onDone={next} />}
           </section>
         </AppShell>
       </div>
@@ -259,73 +261,6 @@ function Numeric({
   );
 }
 
-function HomeCountry({ onDone }: { onDone: () => void }) {
-  const { m, locale } = useI18n();
-  const { answers, update } = useQuiz();
-  const [query, setQuery] = useState("");
-  const list = useMemo(() => {
-    const qn = query.trim().toLowerCase();
-    return COUNTRIES.filter((c) => !qn || c.en.toLowerCase().includes(qn) || c.ar.includes(query.trim())).sort((a, b) =>
-      a[locale].localeCompare(b[locale], locale),
-    );
-  }, [query, locale]);
-
-  return (
-    <div className="flex flex-1 flex-col">
-      <h1 className="t-h1 mb-6">{m.quiz.home.prompt}</h1>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={m.quiz.home.search}
-        aria-label={m.quiz.home.search}
-        className="glass mb-3 min-h-14 w-full rounded-[18px] px-5 text-lg outline-none focus:ring-2 focus:ring-pink"
-      />
-      <div role="radiogroup" aria-label={m.quiz.home.prompt} className="flex max-h-[42dvh] flex-col gap-2 overflow-y-auto pb-2">
-        {list.map((c) => {
-          const selected = answers.homeCountry === c.code;
-          return (
-            <button
-              key={c.code}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => update({ homeCountry: c.code })}
-              className={cx(
-                "glass flex min-h-14 shrink-0 items-center justify-between rounded-[16px] px-5 text-start font-semibold",
-                "focus-visible:outline-3 focus-visible:outline-ink",
-                selected ? "bg-white/95! ring-2 ring-pink" : "hover:bg-white/75",
-              )}
-            >
-              <span>{c[locale]}</span>
-              <span className="t-small font-mono text-grey" dir="ltr">
-                {c.currency}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-auto flex flex-col items-center gap-2 pt-6 pb-6">
-        <Button onClick={onDone} disabled={!answers.homeCountry}>
-          {m.quiz.home.cta}
-        </Button>
-        <Button
-          variant="ghost"
-          fullWidth={false}
-          className="min-h-12 px-4 text-base"
-          onClick={() => {
-            update({ homeCountry: null });
-            track("home_country_skip");
-            onDone();
-          }}
-        >
-          {m.quiz.home.skip}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /** Question 1: three pill options, single choice, auto-advance. */
 function WorkStatusPills({
   value,
@@ -355,6 +290,46 @@ function WorkStatusPills({
               )}
             >
               {m.quiz.work.options[w]}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Single-choice pill question (auto-advance). */
+function PillQuestion<T extends string | number>({
+  prompt,
+  options,
+  value,
+  onPick,
+}: {
+  prompt: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onPick: (v: T) => void;
+}) {
+  return (
+    <>
+      <h1 className="t-h1 mb-6">{prompt}</h1>
+      <div role="radiogroup" aria-label={prompt} className="flex flex-col gap-3">
+        {options.map((o) => {
+          const selected = value === o.value;
+          return (
+            <button
+              key={String(o.value)}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onPick(o.value)}
+              className={cx(
+                "glass flex min-h-16 w-full items-center justify-center rounded-full px-6 text-lg font-semibold",
+                "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-ink",
+                selected ? "-translate-y-0.5 bg-pink! text-ink shadow-[0_12px_32px_rgb(255_61_139/0.3)]" : "hover:bg-white/75",
+              )}
+            >
+              <span dir="auto">{o.label}</span>
             </button>
           );
         })}

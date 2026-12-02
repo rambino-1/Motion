@@ -73,6 +73,10 @@ export const en = {
       hint: "Rough is fine.",
       error: "Add a monthly amount.",
     },
+    hours: {
+      prompt: "How many hours do you work a week?", // [NEW]
+      options: { 10: "10 or fewer", 20: "20", 40: "40", 60: "60+" } as Record<number, string>,
+    },
     housing: {
       prompt: "What do you pay for rent?",
       hint: "Monthly rent, or your share of it.", // [NEW]
@@ -104,12 +108,6 @@ export const en = {
         shopping: "Shopping",
       }, // [NEW]
     },
-    home: {
-      prompt: "Where's home? (optional)",
-      search: "Search countries", // [NEW]
-      skip: "Skip",
-      cta: "See my result", // [NEW]
-    },
   },
   reveal: {
     beats: ["Counting your dirhams…", "Checking the rent…", "Sorting your tier…"],
@@ -121,9 +119,6 @@ export const en = {
     tiles: {
       moneyLeft: "Left each month",
       housingShare: "Of your pay on housing",
-      home: (country: string) => `Your pay in ${country}`,
-      addHome: "Add your home country",
-      fxNote: (source: string) => `Indicative conversion · ${source}`,
     },
     benchmarks: "Based on published benchmarks.",
     disclaimer:

@@ -11,41 +11,43 @@ export type Dependents = (typeof DEPENDENTS)[number];
 export type SendSave = (typeof SEND_SAVE)[number];
 export type Spend = (typeof SPEND)[number];
 export type WorkStatus = (typeof WORK_STATUS)[number];
+/** Saved as weekly_hours. 10 means "10 or fewer", 60 means "60+". Not used in scoring yet. */
+export const WEEKLY_HOURS = [10, 20, 40, 60] as const;
+export type WeeklyHours = (typeof WEEKLY_HOURS)[number];
 
 export type Answers = {
   workStatus: WorkStatus | null;
   pay: number | null; // AED / month; null when not working
+  weeklyHours: WeeklyHours | null; // null when not working
   housingCost: number | null; // AED / month
   housingChips: HousingChip[];
   dependents: Dependents | null;
   sendSave: SendSave | null;
   biggestSpend: Spend | null;
-  homeCountry: string | null; // ISO 3166 alpha-2, null if skipped
 };
 
 export const EMPTY_ANSWERS: Answers = {
   workStatus: null,
   pay: null,
+  weeklyHours: null,
   housingCost: null,
   housingChips: [],
   dependents: null,
   sendSave: null,
   biggestSpend: null,
-  homeCountry: null,
 };
 
 /**
- * Quiz screens. Work situation is question 1; "Not working right now" skips the income
- * question. The progress bar covers every required step; Home country is optional and
- * shown after the bar completes (spec §5).
+ * Quiz screens: work → income → hours → rent → household → sent home → spend.
+ * "Not working right now" skips income and hours. Every step is on the progress bar.
  */
-export const STEPS = ["work", "pay", "housing", "dependents", "sendSave", "spend", "home"] as const;
+export const STEPS = ["work", "pay", "hours", "housing", "dependents", "sendSave", "spend"] as const;
 export type StepId = (typeof STEPS)[number];
-export const OPTIONAL_STEPS: readonly StepId[] = ["home"];
+export const OPTIONAL_STEPS: readonly StepId[] = [];
 
 /** The steps on this person's path. */
 export function stepsFor(a: Pick<Answers, "workStatus">): StepId[] {
-  return STEPS.filter((s) => !(s === "pay" && a.workStatus === "not_working"));
+  return STEPS.filter((s) => !((s === "pay" || s === "hours") && a.workStatus === "not_working"));
 }
 
 /** Steps counted on the progress bar for this path. */

@@ -8,24 +8,12 @@ import { EmailGate, type GateInput } from "@/components/app/EmailGate";
 import { ResultView, type ResultData } from "@/components/app/ResultView";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import { countryByCode } from "@/lib/quiz/countries";
 import type { Answers } from "@/lib/quiz/types";
 import { FIXTURES, score, toScoreInput } from "@/lib/scoring";
 import { DEV_TOOLS } from "@/lib/devtools";
 import { TIER_IDS, type TierId } from "@/design/tokens";
 import { track } from "@/lib/analytics";
 import { guideForTier } from "@/lib/guides";
-
-type Fx = { rate: number; provider: string; date: string } | null;
-
-async function fetchFx(currency: string): Promise<Fx> {
-  try {
-    const r = await fetch(`/api/fx?to=${currency}`);
-    return r.ok ? await r.json() : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Flow: reveal → email gate → full result (unblur) | skip → tier only. */
 function ResultInner() {
@@ -52,19 +40,13 @@ function ResultInner() {
     started.current = true;
     if (!fixtureAnswers && quiz.unlock.status !== "locked") setRevealDone(true);
 
-    (async () => {
+    {
       const answers = fixtureAnswers ?? quiz.answers;
       const input = toScoreInput(answers);
       if (!input) return router.replace("/quiz");
       const s = score(input);
-      const country = countryByCode(answers.homeCountry);
-      const fx = country && input.pay !== null ? await fetchFx(country.currency) : null;
-      const home =
-        country && fx && input.pay !== null
-          ? { code: country.currency, amount: Math.round(input.pay * fx.rate), source: `${fx.provider} ${fx.date}` }
-          : null;
-      setData({ answers, tier: s.tier, moneyLeft: s.moneyLeft, housingShare: s.housingShare, home });
-    })();
+      setData({ answers, tier: s.tier, moneyLeft: s.moneyLeft, housingShare: s.housingShare });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quiz.hydrated]);
 
@@ -87,7 +69,7 @@ function ResultInner() {
         const r = await fetch("/api/unlock", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...g, consentResult: true, locale, answers: data.answers, home: data.home }),
+          body: JSON.stringify({ ...g, consentResult: true, locale, answers: data.answers }),
         });
         if (!r.ok) return false;
         const body = (await r.json()) as { token: string | null };
