@@ -9,7 +9,6 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { countryByCode } from "@/lib/quiz/countries";
 import type { Answers } from "@/lib/quiz/types";
-import { useSession } from "@/lib/session";
 import { track } from "@/lib/analytics";
 
 export type ResultData = {
@@ -22,9 +21,24 @@ export type ResultData = {
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "");
 
-export function ResultView({ data }: { data: ResultData }) {
+/**
+ * mode "full": unlocked — tier + three tiles + share.
+ * mode "limited": gate skipped — tier only, no numbers, with a way back to unlock.
+ */
+export function ResultView({
+  data,
+  mode = "full",
+  animate = false,
+  manageToken = null,
+  onUnlock,
+}: {
+  data: ResultData;
+  mode?: "full" | "limited";
+  animate?: boolean;
+  manageToken?: string | null;
+  onUnlock?: () => void;
+}) {
   const { m, locale } = useI18n();
-  const { user } = useSession();
   const { reset } = useQuiz();
   const router = useRouter();
   const accent = TIER_ACCENTS[data.tier];
@@ -46,7 +60,7 @@ export function ResultView({ data }: { data: ResultData }) {
   }
 
   return (
-    <div>
+    <div className={animate ? "teo-unblur" : undefined}>
       {/* Identity first: full-bleed tier colour, huge name. */}
       <div style={{ background: accent.hex, color: accent.on }}>
         <AppShell footer={false} fullHeight={false}>
@@ -62,6 +76,16 @@ export function ResultView({ data }: { data: ResultData }) {
       </div>
 
       <main className="mx-auto w-full max-w-md px-4 pt-6 pb-4">
+        {mode === "limited" ? (
+          <div className="-mt-12 mb-6 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_10px_30px_rgb(17_17_17/0.08)]">
+            <p className="t-h3 mb-1">{m.limited.title}</p>
+            <p className="t-small mb-4 text-ink/75">{m.limited.body}</p>
+            <Button variant="secondary" onClick={onUnlock}>
+              {m.limited.cta}
+            </Button>
+          </div>
+        ) : (
+        <>
         <div className="-mt-12 mb-4 flex flex-col gap-3">
           <Tile label={m.result.tiles.moneyLeft}>
             <DirhamAmount value={data.moneyLeft} />
@@ -90,6 +114,8 @@ export function ResultView({ data }: { data: ResultData }) {
           )}
         </div>
         <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
+        </>
+        )}
 
         <div className="flex flex-col items-center gap-2">
           <Button onClick={share}>
@@ -117,9 +143,9 @@ export function ResultView({ data }: { data: ResultData }) {
           <Link href="/privacy" className="underline-offset-4 hover:underline" onClick={() => track("privacy_view")}>
             {m.common.privacy}
           </Link>
-          {user && (
-            <Link href="/account" className="underline-offset-4 hover:underline">
-              {m.common.account}
+          {manageToken && (
+            <Link href={`/preferences?t=${manageToken}`} className="underline-offset-4 hover:underline">
+              {m.preferences.manage}
             </Link>
           )}
         </footer>

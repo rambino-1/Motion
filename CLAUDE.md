@@ -2,6 +2,12 @@
 
 You are building TEO, a ~40-second, six-question quiz for expats in Dubai (and people weighing a move). After a short reveal, the user gets one of six identity-style tiers, three headline numbers, and a shareable card. It is built to be shared, not to feel like a calculator or a bank form. Feel: fast, warm, a little cheeky, never preachy.
 
+## Founder override — 2 Dec 2026 (supersedes rules 1–3 below where they conflict)
+
+- No sign-up before the quiz. Flow: landing → 6 questions (no account) → 3-beat reveal → **email gate** → full result → share.
+- Email gate: first name + email; required consent "Send me my result and interview guide" (unticked; button disabled until ticked); optional recruiter consent (UNTICKED by default, never pre-ticked); a "Skip" link shows the tier only (no numbers, no guide).
+- Store first name, email, answers, tier, consent_result (true + timestamp) and consent_recruiters (true/false + timestamp) in Supabase. Recruiter consent is withdrawable from /preferences (email link with a private token).
+
 ## Non-negotiable rules
 
 1. Sign-up is required before the quiz. Collect name and email via Supabase Auth (magic link or email+password). Then the quiz.

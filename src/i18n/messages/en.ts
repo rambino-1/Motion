@@ -12,48 +12,49 @@ export const en = {
     back: "Back",
     skip: "Skip", // [NEW]
     privacy: "Privacy policy",
-    account: "Your account",
-    signOut: "Sign out",
     loading: "One sec…",
-    previewMode: "Preview mode — accounts aren't connected yet, nothing is saved.",
+    previewMode: "Preview mode — the database isn't connected yet, nothing is saved.",
     error: "Something went wrong. Please try again.",
   },
   landing: {
     headline: "Where do you really stand in Dubai?",
     subline: "6 questions. 40 seconds. Your answers stay private.", // [UPDATED]
     cta: "Start", // [NEW]
-    haveAccount: "Already have an account?",
-    signIn: "Sign in",
   },
-  signup: {
-    // [NEW] whole screen
-    title: "Create your account",
-    subline: "Name and email, then the six questions.",
-    name: "Your name",
+  gate: {
+    // [NEW] email gate (founder copy, 2 Dec 2026)
+    headline: "Your tier is ready.",
+    sub: "Unlock your full result + free guide: 5 lines that get you paid more in your next Dubai interview.",
+    firstName: "First name",
     email: "Email",
-    consentService: "We'll use your name, email and answers to send your result and plan.",
-    consentPartners:
-      "Share my details and answers with partners so they can offer me relevant products. I can withdraw this anytime.",
-    cta: "Continue",
-    codeTitle: "Enter your code", // [NEW]
-    codeBody: (email: string) => `We sent a 6-digit code to ${email}. It keeps you in this browser.`, // [NEW]
-    codeLabel: "6-digit code", // [NEW]
-    resend: "Send a new code", // [NEW]
-    changeEmail: "Use a different email", // [NEW]
-    codeWrong: "That code didn't work. Check it or send a new one.", // [NEW]
-    consentHeading: "Your choices", // [NEW]
-    errorName: "Add your name.",
+    cta: "Unlock my result",
+    consentResult: "Send me my result and interview guide.",
+    consentRecruiters:
+      "Let exclusive recruiters see my profile and send me job offers that pay more. You can turn this off anytime.",
+    never: "We never show your name or salary publicly.",
+    skip: "Skip — just show my tier",
+    errorName: "Add your first name.",
     errorEmail: "That email doesn't look right.",
-    errorConsent: "Tick this to continue — we need it to show your result.",
-    exists: "You already have an account. Sign in instead.",
+    blurredLabel: "Your result, locked",
   },
-  signin: {
-    title: "Welcome back",
-    subline: "Enter your email and we'll send you a code.",
-    cta: "Send my code",
-    noAccount: "New here?",
-    createAccount: "Create an account",
-    noUser: "We couldn't find that email. Create an account instead.",
+  limited: {
+    // [NEW] shown after "Skip"
+    title: "Want your numbers?",
+    body: "Unlock your money-left, housing share and the free interview guide.",
+    cta: "Unlock my numbers",
+  },
+  preferences: {
+    // [NEW] /preferences, reached from the email link
+    title: "Your preferences",
+    hello: (name: string) => `Hi ${name}.`,
+    on: "Recruiters can see your profile and send you job offers.",
+    off: "Recruiters can't see your profile.",
+    turnOff: "Turn off recruiter offers",
+    turnOn: "Turn on recruiter offers",
+    saved: "Saved.",
+    invalid: "This link isn't valid or has expired.",
+    preview: "Preview mode — preferences can't be saved yet.",
+    manage: "Manage your preferences",
   },
   quiz: {
     progress: (n: number, total: number) => `Question ${n} of ${total}`,
@@ -116,7 +117,7 @@ export const en = {
     },
     benchmarks: "Based on published benchmarks.",
     disclaimer:
-      "Indicative only. Not financial advice. Based on published benchmarks. We store your answers with your account so we can send your result and plan. You can ask us to delete them anytime.", // [UPDATED]
+      "Indicative only. Not financial advice. Based on published benchmarks. When you unlock your result we store your answers with your email so we can send your result and guide. You can ask us to delete them anytime.", // [UPDATED 2 Dec: email gate]
     retake: "Take it again",
     shareText: (tier: string) => `I'm a ${tier} in Dubai. Where do you stand?`,
     copied: "Link copied",
@@ -129,30 +130,17 @@ export const en = {
     dubai_flex: { name: "Dubai Flex", verdict: "Living the postcard. Knows the price.", caption: "Yes, I know what brunch costs." },
     dreamer: { name: "Dreamer", verdict: "Dreams bigger than the payslip. A plan will help.", caption: "Big dreams. Bigger plans coming." },
   },
-  account: {
-    title: "Your account",
-    partnersOn: "You're sharing your details with partners.",
-    partnersOff: "You're not sharing your details with partners.",
-    withdraw: "Stop sharing with partners",
-    grant: "Share with partners",
-    deleteTitle: "Delete my data",
-    deleteBody:
-      "Ask us to delete your account and quiz answers. Deletion is handled by our team for now, not instantly.",
-    deleteCta: "Request deletion",
-    deleteDone: "Request recorded. We'll delete your account and answers and confirm by email.",
-    signedOut: "You're signed out.",
-  },
   privacy: {
     title: "Privacy policy",
     draft: "DRAFT — pending review by a UAE lawyer (PDPL, Federal Decree-Law 45/2021).",
     sections: [
       {
         h: "What we collect",
-        p: "Your name, email, your quiz answers, the result we calculate from them, your language choice and your consent choices. If you ask for your plan on WhatsApp, we also collect that number.",
+        p: "Only if you unlock your result: your first name, email, quiz answers, the tier we calculate from them, your language and your consent choices. If you skip, we store nothing.",
       },
       {
         h: "Why",
-        p: "To create your account, calculate and show your result, and send your result or plan when you ask. We share your details with partners only if you ticked the separate partners box — and you can withdraw that anytime.",
+        p: "To send your result and interview guide. Recruiters see your profile only if you ticked the separate, optional recruiters box — and you can turn that off anytime from the link in our email. We never show your name or salary publicly.",
       },
       {
         h: "Where it's stored",
@@ -160,7 +148,7 @@ export const en = {
       },
       {
         h: "Your choices",
-        p: "You can stop partner sharing or ask us to delete your account and answers from your account page.",
+        p: "Use the preferences link in our email to turn recruiter offers off, or email us to delete your data.",
       },
       {
         h: "Not advice",
@@ -168,7 +156,7 @@ export const en = {
       },
       {
         h: "No selling",
-        p: "We don't sell or share your personal data with partners unless your optional partner consent is currently on.",
+        p: "We don't sell your data, and we don't share it with recruiters unless your optional recruiter consent is currently on.",
       },
     ],
   },

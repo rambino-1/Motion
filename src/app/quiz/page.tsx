@@ -6,7 +6,6 @@ import { AppShell } from "@/components/app/AppShell";
 import { AmountField, AnswerRows, Backdrop, Button, Chip, ProgressBar } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { useI18n } from "@/i18n/I18nProvider";
-import { useSession } from "@/lib/session";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { COUNTRIES } from "@/lib/quiz/countries";
 import { DEPENDENTS, HOUSING_CHIPS, REQUIRED_STEPS, SEND_SAVE, SPEND, STEPS, TOTAL_QUESTIONS, type StepId } from "@/lib/quiz/types";
@@ -16,7 +15,6 @@ const AUTO_ADVANCE_MS = 250; // research: show the selected state briefly, then 
 
 export default function QuizPage() {
   const { m, locale } = useI18n();
-  const { user, ready } = useSession();
   const { answers, update, hydrated } = useQuiz();
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -25,14 +23,11 @@ export default function QuizPage() {
   const step: StepId = STEPS[index];
   const q = m.quiz;
 
-  // Sign-up comes first.
+  // No account needed: the email gate comes after the reveal (founder override, 2 Dec 2026).
   useEffect(() => {
-    if (ready && !user) router.replace("/signup");
-  }, [ready, user, router]);
-  useEffect(() => {
-    if (ready && user) track("quiz_start", { locale });
+    track("quiz_start", { locale });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, user]);
+  }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
   // "Add your home country" from the result screen jumps straight to that question.
   useEffect(() => {
@@ -56,7 +51,7 @@ export default function QuizPage() {
     timer.current = setTimeout(next, AUTO_ADVANCE_MS);
   }
 
-  if (!hydrated || !ready || !user) return <AppShell footer={false}>{null}</AppShell>;
+  if (!hydrated) return <AppShell footer={false}>{null}</AppShell>;
 
   const onHome = step === "home";
   const label = q.progress(index + 1, TOTAL_QUESTIONS);

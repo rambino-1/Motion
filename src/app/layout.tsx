@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { Inter, Inter_Tight, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, dirOf, isLocale } from "@/i18n/config";
-import { SessionProvider } from "@/lib/session";
 import { QuizProvider } from "@/lib/quiz/QuizProvider";
 import "./globals.css";
 
@@ -31,9 +30,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={locale} dir={dirOf(locale)} className={`${inter.variable} ${interTight.variable} ${plexArabic.variable}`}>
       <body className="antialiased">
         <I18nProvider initialLocale={locale}>
-          <SessionProvider>
-            <QuizProvider>{children}</QuizProvider>
-          </SessionProvider>
+          <QuizProvider>{children}</QuizProvider>
         </I18nProvider>
       </body>
     </html>

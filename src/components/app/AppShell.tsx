@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { LanguageSwitch } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
-import { useSession } from "@/lib/session";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { track } from "@/lib/analytics";
 import { cx } from "@/components/ui/cx";
 
@@ -23,7 +23,7 @@ export function AppShell({
   fullHeight?: boolean;
 }) {
   const { locale, setLocale, m } = useI18n();
-  const { preview, user } = useSession();
+  const preview = !isSupabaseConfigured;
 
   return (
     <div className={cx("flex flex-col", fullHeight && "min-h-dvh")}>
@@ -53,11 +53,6 @@ export function AppShell({
           <Link href="/privacy" className="underline-offset-4 hover:underline" onClick={() => track("privacy_view")}>
             {m.common.privacy}
           </Link>
-          {user && (
-            <Link href="/account" className="underline-offset-4 hover:underline">
-              {m.common.account}
-            </Link>
-          )}
         </footer>
       )}
     </div>
