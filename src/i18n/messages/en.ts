@@ -69,7 +69,7 @@ export const en = {
       error: "Add a monthly amount.",
     },
     housing: {
-      prompt: "What do you pay for a roof?",
+      prompt: "What do you pay for rent?",
       hint: "Monthly rent, or your share of it.", // [NEW]
       companyHint: "Company housing? Leave it at 0, or add what you chip in.", // [NEW]
       chips: { company_provides: "Company provides", shared_room: "Shared room" }, // [NEW]

@@ -70,7 +70,7 @@ export const ar: Messages = {
       error: "اكتب مبلغ شهري.", // [NEW]
     },
     housing: {
-      prompt: "كم تدفع على السكن؟",
+      prompt: "كم إيجارك الشهري؟", // [UPDATED; DRAFT — gender-neutral]
       hint: "الإيجار الشهري أو حصتك منه.", // [NEW]
       companyHint: "سكن الشركة؟ خلّها 0 أو اكتب مساهمتك.", // [NEW]
       chips: { company_provides: "السكن من الشركة", shared_room: "غرفة مشتركة" },
