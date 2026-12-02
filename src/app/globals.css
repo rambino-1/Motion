@@ -17,12 +17,12 @@
   --radius-card: 24px;
 
   /* PROPOSED tier accents — not approved (see src/design/tokens.ts). */
-  --tier-survivor: #e8501f;
-  --tier-striver: #2f5bff;
+  --tier-survivor: #ff7a1a;
+  --tier-striver: #3d7dff;
   --tier-saver: #12a05c;
-  --tier-quiet-wealth: #6a3fe0;
-  --tier-dubai-flex: #ffd43b;
-  --tier-dreamer: #20b3e6;
+  --tier-quiet-wealth: #4b1fc2;
+  --tier-dubai-flex: #ffdb4d;
+  --tier-dreamer: #8fe0ff;
 
   /* Direction-aware enter offset for question transitions. */
   --enter-x: 24px;

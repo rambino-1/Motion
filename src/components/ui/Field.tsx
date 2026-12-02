@@ -39,16 +39,21 @@ export function AmountField({
   hint,
   value,
   onValueChange,
+  hideLabel = false,
+  autoFocus = false,
 }: {
   label: string;
   hint?: string;
   value: number | null;
   onValueChange: (v: number | null) => void;
+  /** Visually hide the label when the screen heading already says it (still read by screen readers). */
+  hideLabel?: boolean;
+  autoFocus?: boolean;
 }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="t-small font-semibold">
+      <label htmlFor={id} className={cx("t-small font-semibold", hideLabel && "sr-only")}>
         {label}
       </label>
       <div dir="ltr" className={cx(INPUT, "flex items-center gap-2 focus-within:ring-2 focus-within:ring-pink")}>
@@ -59,6 +64,7 @@ export function AmountField({
           id={id}
           inputMode="numeric"
           autoComplete="off"
+          autoFocus={autoFocus}
           aria-describedby={hint ? `${id}-d` : undefined}
           value={value === null ? "" : formatAmount(value)}
           onChange={(e) => {

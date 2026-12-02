@@ -1,8 +1,9 @@
 "use client";
 
 import { cx } from "./cx";
+import type { Locale } from "@/i18n/config";
 
-export type Locale = "en" | "ar";
+export type { Locale };
 
 /** One-tap language switch. Labels are always shown in their own language. */
 export function LanguageSwitch({ locale, onChange }: { locale: Locale; onChange: (l: Locale) => void }) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   AmountField,
   AnswerRows,
@@ -12,7 +13,6 @@ import {
   LanguageSwitch,
   ProgressBar,
   TextField,
-  type Locale,
 } from "@/components/ui";
 import { COLORS, TIER_ACCENTS, TIER_IDS, contrastRatio } from "@/design/tokens";
 import { COPY, TIER_COPY } from "./copy";
@@ -31,7 +31,7 @@ function Section({ id, title, children, soft }: { id: string; title: string; chi
 }
 
 export function Styleguide() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const { locale, setLocale } = useI18n();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [who, setWho] = useState<string | null>("partner");
   const [housing, setHousing] = useState<string[]>(["Company provides"]);
@@ -41,17 +41,6 @@ export function Styleguide() {
   const [demoKey, setDemoKey] = useState(0);
   const t = COPY[locale];
   const dir = locale === "ar" ? "rtl" : "ltr";
-
-  // Flip the whole document (Phase 3 makes this app-wide and persistent).
-  useEffect(() => {
-    const html = document.documentElement;
-    html.lang = locale;
-    html.dir = dir;
-    return () => {
-      html.lang = "en";
-      html.dir = "ltr";
-    };
-  }, [locale, dir]);
 
   // Keep chip selection stable across languages by index.
   const housingIdx = housing.map((h) => (COPY.en.housingChips as readonly string[]).indexOf(h));

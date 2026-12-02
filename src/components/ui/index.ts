@@ -7,4 +7,5 @@ export { TextField, AmountField } from "./Field";
 export { ProgressBar } from "./ProgressBar";
 export { LanguageSwitch, type Locale } from "./LanguageSwitch";
 export { Backdrop } from "./Backdrop";
+export { Checkbox } from "./Checkbox";
 export { cx } from "./cx";

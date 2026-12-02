@@ -33,21 +33,23 @@ type TierAccent = {
 };
 
 /**
- * PROPOSED tier accents. Not final. Do not lock until approved.
+ * Tier accents, chosen 2 Dec 2026 from research: colour-blind-safe (min ΔE≈20 under
+ * deutan/protan simulation), no red, every text colour ≥ 4.5:1. Still labelled PROPOSED
+ * until the founder signs off.
  * Rules: vivid, distinct, work on white and as a full-bleed share-card field;
  * no gold, neon or near-black luxury; brand pink is never a tier colour.
  */
 export const TIER_ACCENTS: Record<TierId, TierAccent> = {
   survivor: {
     status: "PROPOSED",
-    hex: "#E8501F",
+    hex: "#FF7A1A",
     on: "#111111",
-    rationale: "Warm tomato: grit and warmth, never alarm-red.",
+    rationale: "Tangerine: grit and warmth. Not red, so it never reads as \"in the red\".",
   },
   striver: {
     status: "PROPOSED",
-    hex: "#2F5BFF",
-    on: "#FFFFFF",
+    hex: "#3D7DFF",
+    on: "#111111",
     rationale: "Electric blue: proud, energetic, forward.",
   },
   saver: {
@@ -58,21 +60,21 @@ export const TIER_ACCENTS: Record<TierId, TierAccent> = {
   },
   quiet_wealth: {
     status: "PROPOSED",
-    hex: "#6A3FE0",
+    hex: "#4B1FC2",
     on: "#FFFFFF",
-    rationale: "Deep violet: understated confidence without gold.",
+    rationale: "Deep violet: understated confidence without gold. Darkest tier, so it never merges with Striver blue.",
   },
   dubai_flex: {
     status: "PROPOSED",
-    hex: "#FFD43B",
+    hex: "#FFDB4D",
     on: "#111111",
     rationale: "Sunshine lemon (flat, not metallic gold): playful postcard.",
   },
   dreamer: {
     status: "PROPOSED",
-    hex: "#20B3E6",
+    hex: "#8FE0FF",
     on: "#111111",
-    rationale: "Open-sky cyan: hopeful, light.",
+    rationale: "Pale sky: hopeful, light.",
   },
 };
 

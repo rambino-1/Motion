@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/app/AppShell";
+import { Button, DirhamAmount } from "@/components/ui";
+import { TIER_ACCENTS, type TierId } from "@/design/tokens";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useQuiz } from "@/lib/quiz/QuizProvider";
+import { countryByCode } from "@/lib/quiz/countries";
+import type { Answers } from "@/lib/quiz/types";
+import { useSession } from "@/lib/session";
+import { track } from "@/lib/analytics";
+
+export type ResultData = {
+  answers: Answers;
+  tier: TierId;
+  moneyLeft: number;
+  housingShare: number;
+  home: { code: string; amount: number; source: string } | null;
+};
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "");
+
+export function ResultView({ data }: { data: ResultData }) {
+  const { m, locale } = useI18n();
+  const { user } = useSession();
+  const { reset } = useQuiz();
+  const router = useRouter();
+  const accent = TIER_ACCENTS[data.tier];
+  const tier = m.tiers[data.tier];
+  const country = countryByCode(data.answers.homeCountry);
+
+  async function share() {
+    const text = m.result.shareText(tier.name);
+    const url = SITE_URL || window.location.origin;
+    if (navigator.share) {
+      track("share_tap", { method: "web_share", tier: data.tier });
+      try {
+        await navigator.share({ title: "TEO", text, url });
+      } catch {}
+      return;
+    }
+    track("share_tap", { method: "whatsapp", tier: data.tier });
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+  }
+
+  return (
+    <div>
+      {/* Identity first: full-bleed tier colour, huge name. */}
+      <div style={{ background: accent.hex, color: accent.on }}>
+        <AppShell footer={false} fullHeight={false}>
+          <section className="pt-14 pb-12" aria-labelledby="tier-name">
+            <p className="t-h3 mb-2 opacity-80">{m.result.youAre}</p>
+            <h1 id="tier-name" className="t-mega teo-pop mb-6 !text-[clamp(3.5rem,19vw,6.5rem)] break-words">
+              {tier.name}
+            </h1>
+            <p className="t-h2 mb-3 max-w-[18ch] !font-bold">{tier.verdict}</p>
+            <p className="t-body font-semibold opacity-80">{tier.caption}</p>
+          </section>
+        </AppShell>
+      </div>
+
+      <main className="mx-auto w-full max-w-md px-4 pt-6 pb-4">
+        <div className="-mt-12 mb-4 flex flex-col gap-3">
+          <Tile label={m.result.tiles.moneyLeft}>
+            <DirhamAmount value={data.moneyLeft} />
+          </Tile>
+          <Tile label={m.result.tiles.housingShare}>
+            <span dir="ltr">{Math.round(data.housingShare)}%</span>
+          </Tile>
+          {country && data.home ? (
+            <Tile label={m.result.tiles.home(country[locale])} note={m.result.tiles.fxNote(data.home.source)}>
+              <span dir="ltr">
+                {new Intl.NumberFormat("en-US", { style: "currency", currency: data.home.code, currencyDisplay: "code", maximumFractionDigits: 0 })
+                  .format(data.home.amount)
+                  .replace(/ /g, " ")}
+              </span>
+            </Tile>
+          ) : country ? null /* country chosen but FX unavailable: hide the tile (spec §5) */ : (
+            <Link
+              href="/quiz?step=home"
+              className="glass flex min-h-16 items-center justify-between rounded-[20px] border-dashed! border-ink/20! px-5 font-semibold shadow-none"
+            >
+              {m.result.tiles.addHome}
+              <span aria-hidden="true" className="text-xl">
+                +
+              </span>
+            </Link>
+          )}
+        </div>
+        <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
+
+        <div className="flex flex-col items-center gap-2">
+          <Button onClick={share}>
+            {m.result.share}
+            <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+              <path d="M10 13V3m0 0L6 7m4-4 4 4M4 11v5h12v-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Button>
+          <Button
+            variant="ghost"
+            fullWidth={false}
+            className="min-h-12 px-4 text-base"
+            onClick={() => {
+              reset();
+              router.push("/quiz");
+            }}
+          >
+            {m.result.retake}
+          </Button>
+        </div>
+
+        <p className="t-small mt-8 rounded-[18px] bg-soft p-4 text-grey">{m.result.disclaimer}</p>
+
+        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-6 text-sm text-grey">
+          <Link href="/privacy" className="underline-offset-4 hover:underline" onClick={() => track("privacy_view")}>
+            {m.common.privacy}
+          </Link>
+          {user && (
+            <Link href="/account" className="underline-offset-4 hover:underline">
+              {m.common.account}
+            </Link>
+          )}
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function Tile({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
+  return (
+    <div className="rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_10px_30px_rgb(17_17_17/0.08)]">
+      <p className="t-small mb-1 font-semibold text-grey">{label}</p>
+      <p className="t-h1 !text-[2.5rem]">{children}</p>
+      {note && <p className="t-small mt-1 text-grey">{note}</p>}
+    </div>
+  );
+}
