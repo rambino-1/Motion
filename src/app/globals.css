@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Phase 1 placeholder tokens. Full design system arrives in Phase 2.
+   No dark mode (CLAUDE.md rule 12). */
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --brand-pink: #ff3d8b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-brand-pink: var(--brand-pink);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
