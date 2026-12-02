@@ -7,7 +7,7 @@ import type { Messages } from "./en";
 export const ar: Messages = {
   meta: {
     title: "TEO — وين واقف فعلاً في دبي؟",
-    description: "6 أسئلة. 40 ثانية. فحص واقعي لراتبك في دبي.", // [NEW]
+    description: "7 أسئلة. 40 ثانية. فحص واقعي لراتبك في دبي.", // [NEW]
   },
   common: {
     continue: "متابعة",
@@ -20,7 +20,7 @@ export const ar: Messages = {
   },
   landing: {
     headline: "وين واقف فعلاً في دبي؟",
-    subline: "6 أسئلة. 40 ثانية. إجاباتك تبقى خاصة.", // [NEW; NEEDS REVIEW]
+    subline: "7 أسئلة. 40 ثانية. إجاباتك تبقى خاصة.", // [NEW; NEEDS REVIEW]
     cta: "ابدأ",
   },
   gate: {

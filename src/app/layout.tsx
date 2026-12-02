@@ -17,7 +17,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "TEO — Where do you really stand in Dubai?",
-  description: "Six questions. 40 seconds. A salary reality check for Dubai.",
+  description: "Seven questions. 40 seconds. A salary reality check for Dubai.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };

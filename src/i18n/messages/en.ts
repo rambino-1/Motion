@@ -5,7 +5,7 @@
 export const en = {
   meta: {
     title: "TEO — Where do you really stand in Dubai?",
-    description: "Six questions. 40 seconds. A salary reality check for Dubai.",
+    description: "Seven questions. 40 seconds. A salary reality check for Dubai.",
   },
   common: {
     continue: "Continue",
@@ -18,7 +18,7 @@ export const en = {
   },
   landing: {
     headline: "Where do you really stand in Dubai?",
-    subline: "6 questions. 40 seconds. Your answers stay private.", // [UPDATED]
+    subline: "7 questions. 40 seconds. Your answers stay private.", // [UPDATED]
     cta: "Start", // [NEW]
   },
   gate: {
