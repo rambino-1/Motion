@@ -10,9 +10,9 @@ type State =
   | { kind: "loading" }
   | { kind: "preview" }
   | { kind: "invalid" }
-  | { kind: "ready"; firstName: string; recruiters: boolean; saved: boolean };
+  | { kind: "ready"; firstName: string; share: boolean; saved: boolean };
 
-/** Reached from the link in our email (?t=<manage_token>). Lets people withdraw recruiter consent. */
+/** Reached from the link in our email (?t=<manage_token>). Lets people withdraw sharing consent. */
 function PreferencesInner() {
   const { m } = useI18n();
   const token = useSearchParams().get("t") ?? "";
@@ -25,7 +25,7 @@ function PreferencesInner() {
         const body = await r.json();
         if (body.preview) setState({ kind: "preview" });
         else if (!r.ok) setState({ kind: "invalid" });
-        else setState({ kind: "ready", firstName: body.firstName, recruiters: body.recruiters, saved: false });
+        else setState({ kind: "ready", firstName: body.firstName, share: body.share, saved: false });
       })
       .catch(() => setState({ kind: "invalid" }));
   }, [token]);
@@ -36,10 +36,10 @@ function PreferencesInner() {
     const r = await fetch("/api/preferences", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ t: token, recruiters: !state.recruiters }),
+      body: JSON.stringify({ t: token, share: !state.share }),
     }).catch(() => null);
     setBusy(false);
-    if (r?.ok) setState({ ...state, recruiters: !state.recruiters, saved: true });
+    if (r?.ok) setState({ ...state, share: !state.share, saved: true });
   }
 
   return (
@@ -52,9 +52,9 @@ function PreferencesInner() {
         {state.kind === "ready" && (
           <GlassCard className="bg-soft!">
             <p className="t-h3 mb-2">{m.preferences.hello(state.firstName)}</p>
-            <p className="t-body mb-4 font-semibold">{state.recruiters ? m.preferences.on : m.preferences.off}</p>
+            <p className="t-body mb-4 font-semibold">{state.share ? m.preferences.on : m.preferences.off}</p>
             <Button variant="secondary" disabled={busy} onClick={toggle}>
-              {state.recruiters ? m.preferences.turnOff : m.preferences.turnOn}
+              {state.share ? m.preferences.turnOff : m.preferences.turnOn}
             </Button>
             {state.saved && (
               <p className="t-small mt-3 font-semibold" role="status">

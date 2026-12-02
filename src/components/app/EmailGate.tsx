@@ -10,20 +10,23 @@ import { track } from "@/lib/analytics";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export type GateInput = { firstName: string; email: string; recruiters: boolean };
+export type GateInput = { firstName: string; email: string; share: boolean };
 
 /**
  * Email gate between the reveal and the full result.
  * - Required consent is unticked; the button stays disabled until it's ticked.
- * - Recruiter consent is optional and NEVER pre-ticked.
+ * - Sharing consent (recruiters + selected brands) is optional and NEVER pre-ticked.
  * - "Skip" always works, so nobody is trapped.
  */
 export function EmailGate({
   tier,
+  sub,
   onSubmit,
   onSkip,
 }: {
   tier: TierId;
+  /** Variant-specific promise line under the headline. */
+  sub: string;
   onSubmit: (i: GateInput) => Promise<boolean>;
   onSkip: () => void;
 }) {
@@ -31,7 +34,7 @@ export function EmailGate({
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [consentResult, setConsentResult] = useState(false);
-  const [recruiters, setRecruiters] = useState(false);
+  const [share, setShare] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -46,9 +49,9 @@ export function EmailGate({
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
-    track("gate_submit", { tier, recruiters });
-    if (recruiters) track("recruiter_optin", { tier });
-    const ok = await onSubmit({ firstName: firstName.trim(), email: email.trim(), recruiters });
+    track("gate_submit", { tier, share });
+    if (share) track("share_optin", { tier });
+    const ok = await onSubmit({ firstName: firstName.trim(), email: email.trim(), share });
     setBusy(false);
     if (!ok) setErrors({ form: m.common.error });
   }
@@ -57,7 +60,7 @@ export function EmailGate({
     <form onSubmit={submit} noValidate className="teo-enter flex flex-1 flex-col pt-6 pb-4">
       <LockedTierCard tier={tier} className="mb-7" />
       <h1 className="t-h1 mb-3">{m.gate.headline}</h1>
-      <p className="t-body mb-6 text-ink/80">{m.gate.sub}</p>
+      <p className="t-body mb-6 text-ink/80">{sub}</p>
 
       <div className="flex flex-col gap-4">
         <TextField
@@ -80,8 +83,8 @@ export function EmailGate({
         <Checkbox checked={consentResult} onChange={setConsentResult}>
           {m.gate.consentResult}
         </Checkbox>
-        <Checkbox checked={recruiters} onChange={setRecruiters}>
-          {m.gate.consentRecruiters}
+        <Checkbox checked={share} onChange={setShare}>
+          {m.gate.consentShare}
         </Checkbox>
         <p className="t-small text-grey">
           {m.gate.never}{" "}

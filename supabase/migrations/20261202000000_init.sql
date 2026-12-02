@@ -19,7 +19,7 @@ create index leads_email_idx on public.leads (lower(email));
 
 -- ───────────── consents (append-only history) ─────────────
 -- 'result'     : required — send the result + interview guide.
--- 'recruiters' : optional, unticked by default — let recruiters see the profile and send offers.
+-- 'recruiters' : optional, unticked by default (renamed 'share' in 20261202010000_product_column.sql).
 create table public.consents (
   id uuid primary key default gen_random_uuid(),
   lead_id uuid not null references public.leads (id) on delete cascade,

@@ -24,13 +24,13 @@ export const en = {
   gate: {
     // [NEW] email gate (founder copy, 2 Dec 2026)
     headline: "Your tier is ready.",
-    sub: "Unlock your full result + free guide: 5 lines that get you paid more in your next Dubai interview.",
+    sub: (guide: string) => `Unlock it + your free Dubai Guide: ${guide}, picked for your lifestyle.`,
     firstName: "First name",
     email: "Email",
     cta: "Unlock my result",
-    consentResult: "Send me my result and interview guide.",
-    consentRecruiters:
-      "Let exclusive recruiters see my profile and send me job offers that pay more. You can turn this off anytime.",
+    consentResult: "Send me my result and free guide.",
+    consentShare:
+      "Share my profile with recruiters and selected brands (like retailers) for job offers and personalised deals. Turn off anytime.",
     never: "We never show your name or salary publicly.",
     skip: "Skip — just show my tier",
     errorName: "Add your first name.",
@@ -40,17 +40,22 @@ export const en = {
   limited: {
     // [NEW] shown after "Skip"
     title: "Want your numbers?",
-    body: "Unlock your money-left, housing share and the free interview guide.",
+    body: "Unlock your money-left, housing share and your free Dubai Guide.",
     cta: "Unlock my numbers",
+  },
+  guide: {
+    // [NEW] free personalised Dubai Guide shown after unlock (items are PLACEHOLDER)
+    title: "Your Dubai Guide",
+    priceBands: { Free: "Free", "Under AED 100": "Under AED 100", "AED 100–400": "AED 100–400", "AED 400+": "AED 400+" } as Record<string, string>,
   },
   preferences: {
     // [NEW] /preferences, reached from the email link
     title: "Your preferences",
     hello: (name: string) => `Hi ${name}.`,
-    on: "Recruiters can see your profile and send you job offers.",
-    off: "Recruiters can't see your profile.",
-    turnOff: "Turn off recruiter offers",
-    turnOn: "Turn on recruiter offers",
+    on: "You're sharing your profile with recruiters and selected brands.",
+    off: "You're not sharing your profile with anyone.",
+    turnOff: "Stop sharing my profile",
+    turnOn: "Share my profile",
     saved: "Saved.",
     invalid: "This link isn't valid or has expired.",
     preview: "Preview mode — preferences can't be saved yet.",
@@ -140,7 +145,7 @@ export const en = {
       },
       {
         h: "Why",
-        p: "To send your result and interview guide. Recruiters see your profile only if you ticked the separate, optional recruiters box — and you can turn that off anytime from the link in our email. We never show your name or salary publicly.",
+        p: "To send your result and free guide. Only if you tick the separate, optional sharing box do we share your profile, with two kinds of recipient: recruiters (for job offers) and selected brands such as retailers (for personalised deals). You can turn that off anytime from the link in our email. We never show your name or salary publicly.",
       },
       {
         h: "Where it's stored",
@@ -148,7 +153,7 @@ export const en = {
       },
       {
         h: "Your choices",
-        p: "Use the preferences link in our email to turn recruiter offers off, or email us to delete your data.",
+        p: "Use the preferences link in our email to stop sharing, or email us to delete your data.",
       },
       {
         h: "Not advice",
@@ -156,7 +161,7 @@ export const en = {
       },
       {
         h: "No selling",
-        p: "We don't sell your data, and we don't share it with recruiters unless your optional recruiter consent is currently on.",
+        p: "We don't sell your data, and we don't share it with recruiters or brands unless your optional sharing consent is currently on.",
       },
     ],
   },

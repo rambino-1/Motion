@@ -13,7 +13,7 @@ export type EventName =
   | "reveal_skip"
   | "gate_view"
   | "gate_submit"
-  | "recruiter_optin"
+  | "share_optin"
   | "gate_skip"
   | "result_view"
   | "share_tap"

@@ -14,6 +14,7 @@ import { FIXTURES, score, toScoreInput } from "@/lib/scoring";
 import { DEV_TOOLS } from "@/lib/devtools";
 import { TIER_IDS, type TierId } from "@/design/tokens";
 import { track } from "@/lib/analytics";
+import { guideForTier } from "@/lib/guides";
 
 type Fx = { rate: number; provider: string; date: string } | null;
 
@@ -28,7 +29,7 @@ async function fetchFx(currency: string): Promise<Fx> {
 
 /** Flow: reveal → email gate → full result (unblur) | skip → tier only. */
 function ResultInner() {
-  const { locale } = useI18n();
+  const { locale, m } = useI18n();
   const quiz = useQuiz();
   const router = useRouter();
   const params = useSearchParams();
@@ -104,7 +105,7 @@ function ResultInner() {
   if (view === "gate")
     return (
       <AppShell footer={false}>
-        <EmailGate tier={data!.tier} onSubmit={submit} onSkip={() => setUnlock({ status: "skipped" })} />
+        <EmailGate tier={data!.tier} sub={m.gate.sub(guideForTier(data!.tier).name[locale])} onSubmit={submit} onSkip={() => setUnlock({ status: "skipped" })} />
       </AppShell>
     );
 
@@ -112,6 +113,7 @@ function ResultInner() {
     <ResultView
       data={data!}
       mode={view === "unlocked" ? "full" : "limited"}
+      guide={view === "unlocked" ? guideForTier(data!.tier) : undefined}
       animate={justUnlocked}
       manageToken={unlock.status === "unlocked" ? unlock.token : null}
       onUnlock={() => {

@@ -10,6 +10,8 @@ import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { countryByCode } from "@/lib/quiz/countries";
 import type { Answers } from "@/lib/quiz/types";
 import { track } from "@/lib/analytics";
+import { TIER_ACCENTS as ACCENTS } from "@/design/tokens";
+import type { Guide } from "@/lib/guides";
 
 export type ResultData = {
   answers: Answers;
@@ -31,7 +33,10 @@ export function ResultView({
   animate = false,
   manageToken = null,
   onUnlock,
+  guide,
 }: {
+  /** Lifestyle variant: free Dubai Guide matched to the tier (shown after unlock). */
+  guide?: Guide;
   data: ResultData;
   mode?: "full" | "limited";
   animate?: boolean;
@@ -114,6 +119,36 @@ export function ResultView({
           )}
         </div>
         <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
+        {guide && (
+          <section aria-labelledby="guide-title" className="mb-8">
+            <p className="t-label mb-1 text-grey">{m.guide.title}</p>
+            <h2 id="guide-title" className="t-h2 mb-1">
+              {guide.name[locale]}
+            </h2>
+            <p className="t-body mb-4 text-ink/80">{guide.intro[locale]}</p>
+            <ol className="flex flex-col gap-2">
+              {guide.items.map((g, i) => (
+                <li key={i} className="flex items-start gap-3 rounded-[18px] border border-ink/10 bg-white p-4">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 shrink-0 place-items-center rounded-full text-sm font-black"
+                    style={{ background: ACCENTS[data.tier].hex, color: ACCENTS[data.tier].on }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="flex-1">
+                    <span className="block font-semibold">{g.title[locale]}</span>
+                    <span className="t-small text-grey">
+                      {m.guide.priceBands[g.priceBand] ?? g.priceBand} ·{" "}
+                      <span dir="ltr">{g.area}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {/* TODO: email the guide too, once an email provider is chosen. */}
+          </section>
+        )}
         </>
         )}
 

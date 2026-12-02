@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/supabase/server";
 import { CONSENT_COPY_VERSION } from "@/lib/supabase/env";
+import { PRODUCT } from "@/config/product";
 import { score, toScoreInput } from "@/lib/scoring";
 import { isLocale } from "@/i18n/config";
 import { DEPENDENTS, HOUSING_CHIPS, SEND_SAVE, SPEND, type Answers } from "@/lib/quiz/types";
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
   const firstName = typeof body.firstName === "string" ? body.firstName.trim().slice(0, 80) : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "";
   const locale = isLocale(body.locale) ? body.locale : "en";
-  const recruiters = body.recruiters === true;
+  const share = body.share === true;
   const answers = parseAnswers(body.answers);
 
   if (!firstName || !EMAIL_RE.test(email)) return NextResponse.json({ error: "invalid_contact" }, { status: 400 });
@@ -53,18 +54,19 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   const { data: lead, error: leadErr } = await db
     .from("leads")
-    .insert({ first_name: firstName, email, locale })
+    .insert({ first_name: firstName, email, locale, product: PRODUCT })
     .select("id, manage_token")
     .single();
   if (leadErr || !lead) return NextResponse.json({ error: "save_failed" }, { status: 500 });
 
   const [c, r] = await Promise.all([
     db.from("consents").insert([
-      { lead_id: lead.id, type: "result", granted: true, granted_at: now, copy_version: CONSENT_COPY_VERSION },
-      { lead_id: lead.id, type: "recruiters", granted: recruiters, granted_at: recruiters ? now : null, copy_version: CONSENT_COPY_VERSION },
+      { lead_id: lead.id, product: PRODUCT, type: "result", granted: true, granted_at: now, copy_version: CONSENT_COPY_VERSION },
+      { lead_id: lead.id, product: PRODUCT, type: "share", granted: share, granted_at: share ? now : null, copy_version: CONSENT_COPY_VERSION },
     ]),
     db.from("quiz_results").insert({
       lead_id: lead.id,
+      product: PRODUCT,
       answers,
       tier: result.tier,
       money_left: result.moneyLeft,
