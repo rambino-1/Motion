@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { AmountField, AnswerRows, Backdrop, Button, Chip, ProgressBar } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
+import { DirhamAmount, formatAmount } from "@/components/ui/Dirham";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import {
   DEPENDENTS,
   HOUSING_CHIPS,
   SEND_SAVE,
+  sendSaveAmount,
   SPEND,
   WEEKLY_HOURS,
   WORK_STATUS,
@@ -163,7 +165,23 @@ export default function QuizPage() {
                   label={q.sendSave.prompt}
                   value={answers.sendSave}
                   onChange={(v) => pickAndAdvance({ sendSave: v as (typeof SEND_SAVE)[number] })}
-                  options={SEND_SAVE.map((s, i) => ({ value: s, label: q.sendSave.options[s], emoji: ["🪙", "💰", "💸", "🏦"][i] }))}
+                  options={SEND_SAVE.map((s, i) => {
+                    const emoji = ["🪙", "💰", "💸", "🏦"][i];
+                    // Working: amounts worked out from their income. Not working: word options.
+                    if (answers.pay === null || answers.pay <= 0) return { value: s, label: q.sendSave.options[s], emoji };
+                    const amount = sendSaveAmount(answers.pay, s);
+                    return {
+                      value: s,
+                      emoji,
+                      ariaLabel: q.sendSave.about(formatAmount(amount)),
+                      label: (
+                        <span className="inline-flex items-baseline gap-[0.35em]">
+                          <span>{q.sendSave.aboutPrefix}</span>
+                          <DirhamAmount value={amount} />
+                        </span>
+                      ),
+                    };
+                  })}
                 />
               </>
             )}

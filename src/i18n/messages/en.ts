@@ -90,6 +90,9 @@ export const en = {
     },
     sendSave: {
       prompt: "How much stays or goes home?",
+      // Shown when we know their income: about 10/30/50/70% of it, rounded. [NEW]
+      aboutPrefix: "About",
+      about: (amount: string) => `About AED ${amount}`,
       options: {
         almost_nothing: "Almost nothing",
         a_little: "A little",

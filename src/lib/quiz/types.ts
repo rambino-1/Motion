@@ -9,6 +9,15 @@ export const WORK_STATUS = ["employed", "self_employed", "not_working"] as const
 export type HousingChip = (typeof HOUSING_CHIPS)[number];
 export type Dependents = (typeof DEPENDENTS)[number];
 export type SendSave = (typeof SEND_SAVE)[number];
+/**
+ * When we know their income, send-home options are shown as amounts: this share of
+ * monthly income, rounded to SEND_SAVE_ROUND_TO. The saved answer is still the bucket key.
+ */
+export const SEND_SAVE_SHARE: Record<SendSave, number> = { almost_nothing: 0.1, a_little: 0.3, a_good_chunk: 0.5, most: 0.7 };
+export const SEND_SAVE_ROUND_TO = 100;
+export function sendSaveAmount(pay: number, s: SendSave): number {
+  return Math.max(SEND_SAVE_ROUND_TO, Math.round((pay * SEND_SAVE_SHARE[s]) / SEND_SAVE_ROUND_TO) * SEND_SAVE_ROUND_TO);
+}
 export type Spend = (typeof SPEND)[number];
 export type WorkStatus = (typeof WORK_STATUS)[number];
 /** Saved as weekly_hours. 10 means "10 or fewer", 60 means "60+". Not used in scoring yet. */

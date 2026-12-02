@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cx } from "./cx";
 
-type Option = { value: string; label: string; emoji?: string };
+type Option = { value: string; label: ReactNode; emoji?: string; ariaLabel?: string };
 
 /** Stacked glass answer rows. Single choice; the selected row brightens and lifts. */
 export function AnswerRows({
@@ -26,6 +27,7 @@ export function AnswerRows({
             type="button"
             role="radio"
             aria-checked={selected}
+            aria-label={o.ariaLabel}
             onClick={() => onChange(o.value)}
             className={cx(
               "glass flex min-h-16 w-full items-center gap-4 rounded-[20px] px-5 text-start text-lg font-semibold",

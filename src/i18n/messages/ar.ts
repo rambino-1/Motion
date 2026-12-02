@@ -94,6 +94,8 @@ export const ar: Messages = {
     },
     sendSave: {
       prompt: "كم يبقى أو يروح لأهلك؟",
+      aboutPrefix: "حوالي", // [NEW; DRAFT]
+      about: (amount: string) => `حوالي ${amount} درهم`,
       options: {
         almost_nothing: "تقريباً ولا شي",
         a_little: "شوي",
