@@ -1,21 +1,199 @@
 @import "tailwindcss";
 
-/* Phase 1 placeholder tokens. Full design system arrives in Phase 2.
-   No dark mode (CLAUDE.md rule 12). */
+/* ───────────────────────── TEO design tokens (spec §4) ─────────────────────────
+   White base, brand pink constant, frosted glass. No dark mode (CLAUDE.md rule 12). */
+
 :root {
   --background: #ffffff;
-  --foreground: #111111;
-  --brand-pink: #ff3d8b;
+  --soft: #fafafa;
+  --ink: #111111;
+  --grey: #6b6b6b;
+  --pink: #ff3d8b;
+
+  --glass-fill: rgb(255 255 255 / 0.6);
+  --glass-fill-strong: rgb(255 255 255 / 0.92);
+  --glass-border: rgb(255 255 255 / 0.95);
+  --glass-blur: 20px;
+  --radius-card: 24px;
+
+  /* PROPOSED tier accents — not approved (see src/design/tokens.ts). */
+  --tier-survivor: #e8501f;
+  --tier-striver: #2f5bff;
+  --tier-saver: #12a05c;
+  --tier-quiet-wealth: #6a3fe0;
+  --tier-dubai-flex: #ffd43b;
+  --tier-dreamer: #20b3e6;
+
+  /* Direction-aware enter offset for question transitions. */
+  --enter-x: 24px;
+
+  color-scheme: light;
+}
+
+[dir="rtl"] {
+  --enter-x: -24px;
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand-pink: var(--brand-pink);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-grey: var(--grey);
+  --color-pink: var(--pink);
+
+  --color-tier-survivor: var(--tier-survivor);
+  --color-tier-striver: var(--tier-striver);
+  --color-tier-saver: var(--tier-saver);
+  --color-tier-quiet-wealth: var(--tier-quiet-wealth);
+  --color-tier-dubai-flex: var(--tier-dubai-flex);
+  --color-tier-dreamer: var(--tier-dreamer);
+
+  /* Latin fonts first; Arabic glyphs fall through to IBM Plex Sans Arabic.
+     Western digits therefore always render in the Latin face (spec §4/§8). */
+  --font-sans: var(--font-inter), var(--font-arabic), system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-arabic), system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Arabic needs extra line height and must never be letter-spaced (breaks joins). */
+:lang(ar) {
+  line-height: 1.75;
+  letter-spacing: 0 !important;
+}
+
+/* ───────────────────────── Type scale ───────────────────────── */
+
+.t-mega {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(4rem, 22vw, 7.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.t-h1 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 11vw, 3.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.t-h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.875rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.t-h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.t-body {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.t-small {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.t-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Arabic display: Plex Arabic tops out at 700; loosen line height. */
+:lang(ar) .t-mega,
+:lang(ar).t-mega {
+  line-height: 1.1;
+}
+:lang(ar) .t-h1,
+:lang(ar) .t-h2,
+:lang(ar) .t-h3,
+:lang(ar).t-h1,
+:lang(ar).t-h2,
+:lang(ar).t-h3 {
+  font-weight: 700;
+  line-height: 1.35;
+}
+:lang(ar) .t-label,
+:lang(ar).t-label {
+  text-transform: none;
+  font-size: 0.8125rem;
+}
+
+/* ───────────────────────── Glass ───────────────────────── */
+
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgb(17 17 17 / 0.06);
+}
+
+/* ───────────────────────── Motion ───────────────────────── */
+
+@keyframes teo-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--enter-x));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.teo-enter {
+  animation: teo-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes teo-pop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.teo-pop {
+  animation: teo-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+/* Same behaviour, forced on via a data attribute (styleguide demo / user setting). */
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
 }
