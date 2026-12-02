@@ -58,9 +58,11 @@ function ResultInner() {
       if (!input) return router.replace("/quiz");
       const s = score(input);
       const country = countryByCode(answers.homeCountry);
-      const fx = country ? await fetchFx(country.currency) : null;
+      const fx = country && input.pay !== null ? await fetchFx(country.currency) : null;
       const home =
-        country && fx ? { code: country.currency, amount: Math.round(input.pay * fx.rate), source: `${fx.provider} ${fx.date}` } : null;
+        country && fx && input.pay !== null
+          ? { code: country.currency, amount: Math.round(input.pay * fx.rate), source: `${fx.provider} ${fx.date}` }
+          : null;
       setData({ answers, tier: s.tier, moneyLeft: s.moneyLeft, housingShare: s.housingShare, home });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps

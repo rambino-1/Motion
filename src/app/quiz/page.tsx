@@ -8,7 +8,16 @@ import { cx } from "@/components/ui/cx";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { COUNTRIES } from "@/lib/quiz/countries";
-import { DEPENDENTS, HOUSING_CHIPS, REQUIRED_STEPS, SEND_SAVE, SPEND, STEPS, TOTAL_QUESTIONS, type StepId } from "@/lib/quiz/types";
+import {
+  DEPENDENTS,
+  HOUSING_CHIPS,
+  SEND_SAVE,
+  SPEND,
+  WORK_STATUS,
+  requiredCount,
+  stepsFor,
+  type StepId,
+} from "@/lib/quiz/types";
 import { track } from "@/lib/analytics";
 
 const AUTO_ADVANCE_MS = 250; // research: show the selected state briefly, then move on
@@ -20,7 +29,9 @@ export default function QuizPage() {
   const [index, setIndex] = useState(0);
   const [error, setError] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const step: StepId = STEPS[index];
+  // "Not working right now" removes the income question from this person's path.
+  const steps = stepsFor(answers);
+  const step: StepId = steps[Math.min(index, steps.length - 1)];
   const q = m.quiz;
 
   // No account needed: the email gate comes after the reveal (founder override, 2 Dec 2026).
@@ -31,13 +42,14 @@ export default function QuizPage() {
   useEffect(() => () => clearTimeout(timer.current), []);
   // "Add your home country" from the result screen jumps straight to that question.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("step") === "home") setIndex(STEPS.indexOf("home"));
-  }, []);
+    if (hydrated && new URLSearchParams(window.location.search).get("step") === "home") setIndex(stepsFor(answers).indexOf("home"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   function next() {
     setError(undefined);
     track("question_complete", { question_id: step });
-    if (index < STEPS.length - 1) setIndex(index + 1);
+    if (index < steps.length - 1) setIndex(index + 1);
     else router.push("/result");
   }
   function back() {
@@ -54,7 +66,8 @@ export default function QuizPage() {
   if (!hydrated) return <AppShell footer={false}>{null}</AppShell>;
 
   const onHome = step === "home";
-  const label = q.progress(index + 1, TOTAL_QUESTIONS);
+  const required = requiredCount(steps);
+  const label = q.progress(index + 1, steps.length);
 
   return (
     <div className="relative overflow-hidden">
@@ -73,7 +86,7 @@ export default function QuizPage() {
               </svg>
             </button>
             <div className="flex-1">
-              <ProgressBar step={onHome ? REQUIRED_STEPS : index + 1} total={REQUIRED_STEPS} label={label} />
+              <ProgressBar step={onHome ? required : index + 1} total={required} label={label} />
             </div>
           </div>
           <p className="t-small mb-6 font-semibold text-grey" aria-live="polite">
@@ -81,9 +94,11 @@ export default function QuizPage() {
           </p>
 
           <section key={step} className="teo-enter flex flex-1 flex-col">
+            {step === "work" && <WorkStatusPills value={answers.workStatus} onPick={(v) => pickAndAdvance({ workStatus: v, ...(v === "not_working" ? { pay: null } : {}) })} />}
+
             {step === "pay" && (
               <Numeric
-                prompt={q.pay.prompt}
+                prompt={answers.workStatus === "self_employed" ? q.pay.promptSelf : q.pay.prompt}
                 hint={q.pay.hint}
                 value={answers.pay}
                 onChange={(v) => update({ pay: v })}
@@ -308,5 +323,42 @@ function HomeCountry({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Question 1: three pill options, single choice, auto-advance. */
+function WorkStatusPills({
+  value,
+  onPick,
+}: {
+  value: (typeof WORK_STATUS)[number] | null;
+  onPick: (v: (typeof WORK_STATUS)[number]) => void;
+}) {
+  const { m } = useI18n();
+  return (
+    <>
+      <h1 className="t-h1 mb-6">{m.quiz.work.prompt}</h1>
+      <div role="radiogroup" aria-label={m.quiz.work.prompt} className="flex flex-col gap-3">
+        {WORK_STATUS.map((w) => {
+          const selected = value === w;
+          return (
+            <button
+              key={w}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onPick(w)}
+              className={cx(
+                "glass flex min-h-16 w-full items-center justify-center rounded-full px-6 text-lg font-semibold",
+                "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-ink",
+                selected ? "-translate-y-0.5 bg-pink! text-ink shadow-[0_12px_32px_rgb(255_61_139/0.3)]" : "hover:bg-white/75",
+              )}
+            >
+              {m.quiz.work.options[w]}
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }

@@ -16,8 +16,9 @@ import type { Guide } from "@/lib/guides";
 export type ResultData = {
   answers: Answers;
   tier: TierId;
-  moneyLeft: number;
-  housingShare: number;
+  /** null when not working right now (no income to compare against). */
+  moneyLeft: number | null;
+  housingShare: number | null;
   home: { code: string; amount: number; source: string } | null;
 };
 
@@ -91,6 +92,9 @@ export function ResultView({
           </div>
         ) : (
         <>
+        {/* No income right now: tier (+ guide) only — no money-left, housing share or home-currency tiles. */}
+        {data.moneyLeft !== null && data.housingShare !== null && (
+        <>
         <div className="-mt-12 mb-4 flex flex-col gap-3">
           <Tile label={m.result.tiles.moneyLeft}>
             <DirhamAmount value={data.moneyLeft} />
@@ -119,6 +123,8 @@ export function ResultView({
           )}
         </div>
         <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
+        </>
+        )}
         {guide && (
           <section aria-labelledby="guide-title" className="mb-8">
             <p className="t-label mb-1 text-grey">{m.guide.title}</p>

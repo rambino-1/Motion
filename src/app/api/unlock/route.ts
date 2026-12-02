@@ -4,7 +4,7 @@ import { CONSENT_COPY_VERSION } from "@/lib/supabase/env";
 import { PRODUCT } from "@/config/product";
 import { score, toScoreInput } from "@/lib/scoring";
 import { isLocale } from "@/i18n/config";
-import { DEPENDENTS, HOUSING_CHIPS, SEND_SAVE, SPEND, type Answers } from "@/lib/quiz/types";
+import { DEPENDENTS, HOUSING_CHIPS, WORK_STATUS, SEND_SAVE, SPEND, type Answers } from "@/lib/quiz/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -15,8 +15,10 @@ function parseAnswers(a: unknown): Answers | null {
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 10_000_000 ? Math.round(v) : null);
   const oneOf = <T extends string>(v: unknown, list: readonly T[]) => (list.includes(v as T) ? (v as T) : null);
   const chips = Array.isArray(x.housingChips) ? x.housingChips.filter((c) => HOUSING_CHIPS.includes(c)) : [];
+  const workStatus = oneOf(x.workStatus, WORK_STATUS);
   const answers: Answers = {
-    pay: num(x.pay),
+    workStatus,
+    pay: workStatus === "not_working" ? null : num(x.pay),
     housingCost: num(x.housingCost),
     housingChips: [...new Set(chips)],
     dependents: oneOf(x.dependents, DEPENDENTS),
@@ -67,6 +69,7 @@ export async function POST(req: Request) {
     db.from("quiz_results").insert({
       lead_id: lead.id,
       product: PRODUCT,
+      work_status: answers.workStatus,
       answers,
       tier: result.tier,
       money_left: result.moneyLeft,

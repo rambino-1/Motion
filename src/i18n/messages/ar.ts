@@ -64,10 +64,17 @@ export const ar: Messages = {
   },
   quiz: {
     progress: (n: number, total: number) => `سؤال ${n} من ${total}`, // [NEW]
+    work: {
+      // [NEW; DRAFT — gender-neutral, needs native review]
+      prompt: "ما وضعك في العمل حالياً؟",
+      options: { employed: "أعمل بوظيفة", self_employed: "أعمل لحسابي", not_working: "لا أعمل حالياً" },
+    },
     pay: {
-      prompt: "كم يوصل حسابك كل شهر؟",
-      hint: "شهرياً بعد الخصومات. تقريباً يكفي.", // [NEW]
-      error: "اكتب مبلغ شهري.", // [NEW]
+      // [UPDATED; DRAFT — gender-neutral, needs native review]
+      prompt: "كم يصل إلى حسابك كل شهر؟",
+      promptSelf: "كم يبقى لك من دخلك كل شهر؟",
+      hint: "الرقم التقريبي يكفي.",
+      error: "يُرجى إدخال مبلغ شهري.",
     },
     housing: {
       prompt: "كم إيجارك الشهري؟", // [UPDATED; DRAFT — gender-neutral]

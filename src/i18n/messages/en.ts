@@ -63,9 +63,14 @@ export const en = {
   },
   quiz: {
     progress: (n: number, total: number) => `Question ${n} of ${total}`,
+    work: {
+      prompt: "What's your work situation?", // [NEW]
+      options: { employed: "Employed", self_employed: "Self-employed", not_working: "Not working right now" },
+    },
     pay: {
-      prompt: "What lands in your account each month?",
-      hint: "Monthly, after deductions. Rough is fine.", // [NEW]
+      prompt: "What lands in your account each month?", // employed
+      promptSelf: "What do you take home each month?", // self-employed [NEW]
+      hint: "Rough is fine.",
       error: "Add a monthly amount.",
     },
     housing: {

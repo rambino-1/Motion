@@ -4,6 +4,7 @@
  * All scoring numbers live here; components never hard-code thresholds.
  */
 import type { Dependents, SendSave, Spend } from "@/lib/quiz/types";
+import type { TierId } from "@/design/tokens";
 
 export const SCORING_CONFIG = {
   /**
@@ -28,6 +29,12 @@ export const SCORING_CONFIG = {
 
   /** PLACEHOLDER: send/save answers that count as a strong saving habit. */
   strongSendSave: ["a_good_chunk", "most"] satisfies SendSave[],
+
+  /**
+   * PLACEHOLDER: tier when there's no income right now (work status "not_working").
+   * There is no pay to compare against, so money left and housing share are not shown.
+   */
+  noIncomeTier: { flashy: "dreamer", other: "survivor" } satisfies Record<"flashy" | "other", TierId>,
 
   thresholds: {
     /** PLACEHOLDER: monthly pay (AED) at/above which Quiet Wealth is possible. */
