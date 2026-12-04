@@ -3,16 +3,17 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
-import { Button, GlassCard } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
 
 type State =
   | { kind: "loading" }
   | { kind: "preview" }
   | { kind: "invalid" }
-  | { kind: "ready"; firstName: string; share: boolean; saved: boolean };
+  | { kind: "ready"; firstName: string | null; channel: "email" | "whatsapp" }
+  | { kind: "deleted" };
 
-/** Reached from the link in our email (?t=<manage_token>). Lets people withdraw sharing consent. */
+/** Reached from the link in every plan message (?t=<manage_token>). Withdraw = delete. */
 function PreferencesInner() {
   const { m } = useI18n();
   const token = useSearchParams().get("t") ?? "";
@@ -25,21 +26,20 @@ function PreferencesInner() {
         const body = await r.json();
         if (body.preview) setState({ kind: "preview" });
         else if (!r.ok) setState({ kind: "invalid" });
-        else setState({ kind: "ready", firstName: body.firstName, share: body.share, saved: false });
+        else setState({ kind: "ready", firstName: body.firstName, channel: body.channel });
       })
       .catch(() => setState({ kind: "invalid" }));
   }, [token]);
 
-  async function toggle() {
-    if (state.kind !== "ready") return;
+  async function remove() {
     setBusy(true);
     const r = await fetch("/api/preferences", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ t: token, share: !state.share }),
+      body: JSON.stringify({ t: token }),
     }).catch(() => null);
     setBusy(false);
-    if (r?.ok) setState({ ...state, share: !state.share, saved: true });
+    if (r?.ok) setState({ kind: "deleted" });
   }
 
   return (
@@ -49,19 +49,20 @@ function PreferencesInner() {
         {state.kind === "loading" && <p className="t-body text-grey">{m.common.loading}</p>}
         {state.kind === "preview" && <p className="t-body">{m.preferences.preview}</p>}
         {state.kind === "invalid" && <p className="t-body">{m.preferences.invalid}</p>}
+        {state.kind === "deleted" && (
+          <p className="t-body font-semibold" role="status">
+            {m.preferences.deleted}
+          </p>
+        )}
         {state.kind === "ready" && (
-          <GlassCard className="bg-soft!">
-            <p className="t-h3 mb-2">{m.preferences.hello(state.firstName)}</p>
-            <p className="t-body mb-4 font-semibold">{state.share ? m.preferences.on : m.preferences.off}</p>
-            <Button variant="secondary" disabled={busy} onClick={toggle}>
-              {state.share ? m.preferences.turnOff : m.preferences.turnOn}
+          <>
+            <p className="t-body">
+              {m.preferences.hello(state.firstName)} {m.preferences.saved(m.plan[state.channel])}
+            </p>
+            <Button variant="secondary" disabled={busy} onClick={remove}>
+              {m.preferences.delete}
             </Button>
-            {state.saved && (
-              <p className="t-small mt-3 font-semibold" role="status">
-                {m.preferences.saved}
-              </p>
-            )}
-          </GlassCard>
+          </>
         )}
       </div>
     </AppShell>

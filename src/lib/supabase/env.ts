@@ -5,5 +5,5 @@
  */
 export const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
-/** Identifier of the consent wording shown on the email gate. Bump when the copy changes. */
-export const CONSENT_COPY_VERSION = "2026-12-02.gate-v1";
+/** Identifier of the plan opt-in consent wording. Bump when the copy changes. */
+export const CONSENT_COPY_VERSION = "2026-12-04.plan-v1";

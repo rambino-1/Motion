@@ -2,147 +2,195 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
-import { Button, DirhamAmount } from "@/components/ui";
-import { TIER_ACCENTS, type TierId } from "@/design/tokens";
+import { VibeCard } from "@/components/app/VibeCard";
+import { PrivatePanel } from "@/components/app/PrivatePanel";
+import { WaysIn } from "@/components/app/WaysIn";
+import { PlanOptIn } from "@/components/app/PlanOptIn";
+import { Button, TextField } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import type { Answers } from "@/lib/quiz/types";
+import { OFFERS, type ArchetypeId } from "@/lib/vibe/archetypes";
+import { cleanName, comparePath, crewPath, friendPath, MAX_CREW } from "@/lib/vibe/links";
+import { downloadBlob, renderCard, type CardFormat } from "@/lib/vibe/shareImage";
 import { track } from "@/lib/analytics";
-import { TIER_ACCENTS as ACCENTS } from "@/design/tokens";
-import type { Guide } from "@/lib/guides";
 
-export type ResultData = {
-  answers: Answers;
-  tier: TierId;
-  /** null when not working right now (no income to compare against). */
-  moneyLeft: number | null;
-  housingShare: number | null;
-};
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "");
+function origin() {
+  return process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+}
 
 /**
- * mode "full": unlocked — tier + three tiles + share.
- * mode "limited": gate skipped — tier only, no numbers, with a way back to unlock.
+ * Result screen, in the order set by CLAUDE.md rule 6:
+ * card + Share → private panel → ways in → compare / crew → plan opt-in → ads.
  */
-export function ResultView({
-  data,
-  mode = "full",
-  animate = false,
-  manageToken = null,
-  onUnlock,
-  guide,
-}: {
-  /** Lifestyle variant: free Dubai Guide matched to the tier (shown after unlock). */
-  guide?: Guide;
-  data: ResultData;
-  mode?: "full" | "limited";
-  animate?: boolean;
-  manageToken?: string | null;
-  onUnlock?: () => void;
-}) {
-  const { m, locale } = useI18n();
-  const { reset } = useQuiz();
+export function ResultView({ vibe }: { vibe: ArchetypeId }) {
+  const { m, locale, dir } = useI18n();
+  const { answers, reset, social, setSocial, myName, setMyName } = useQuiz();
   const router = useRouter();
-  const accent = TIER_ACCENTS[data.tier];
-  const tier = m.tiers[data.tier];
+  const v = m.vibes[vibe];
+  const [nameDraft, setNameDraft] = useState(myName ?? "");
+  const [copied, setCopied] = useState(false);
+  // Pre-render the Story image so Share can hand it to the share sheet straight from the tap.
+  const story = useRef<{ key: string; blob: Blob } | null>(null);
+  const cardKey = `${vibe}-${locale}`;
+
+  const me = { id: vibe, name: myName };
+  const link = () => origin() + friendPath(vibe, myName);
+  const cardText = { label: m.result.yourVibe, name: v.name, line: v.line, places: v.places };
+
+  useEffect(() => {
+    let live = true;
+    renderCard(vibe, cardText, "story", dir === "rtl")
+      .then((blob) => {
+        if (live) story.current = { key: cardKey, blob };
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardKey]);
 
   async function share() {
-    const text = m.result.shareText(tier.name);
-    const url = SITE_URL || window.location.origin;
-    if (navigator.share) {
-      track("share_tap", { method: "web_share", tier: data.tier });
-      try {
-        await navigator.share({ title: "TEO", text, url });
-      } catch {}
-      return;
+    const text = m.result.shareText(v.name);
+    const url = link();
+    const blob = story.current?.key === cardKey ? story.current.blob : null;
+    const file = blob ? new File([blob], `myvibe-${vibe}.png`, { type: "image/png" }) : null;
+    try {
+      if (file && navigator.canShare?.({ files: [file] })) {
+        track("share_tap", { method: "web_share_image", vibe });
+        await navigator.share({ files: [file], text: `${text} ${url}` });
+        return;
+      }
+      if (navigator.share) {
+        track("share_tap", { method: "web_share", vibe });
+        await navigator.share({ title: "MyVibe", text, url });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
     }
-    track("share_tap", { method: "whatsapp", tier: data.tier });
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+    whatsapp();
   }
 
+  function whatsapp() {
+    track("share_tap", { method: "whatsapp", vibe });
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${m.result.shareText(v.name)} ${link()}`)}`, "_blank", "noopener");
+  }
+
+  async function save(format: CardFormat) {
+    track("save_image", { format, vibe });
+    const blob = await renderCard(vibe, cardText, format, dir === "rtl");
+    downloadBlob(blob, `myvibe-${vibe}-${format}-${locale}.png`);
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
+
+  const crewFull = (social.crew?.length ?? 0) >= MAX_CREW;
+
   return (
-    <div className={animate ? "teo-unblur" : undefined}>
-      {/* Identity first: full-bleed tier colour, huge name. */}
-      <div style={{ background: accent.hex, color: accent.on }}>
-        <AppShell footer={false} fullHeight={false}>
-          <section className="pt-14 pb-12" aria-labelledby="tier-name">
-            <p className="t-h3 mb-2 opacity-80">{m.result.youAre}</p>
-            <h1 id="tier-name" className="t-mega teo-pop mb-6 !text-[clamp(3.5rem,19vw,6.5rem)] break-words">
-              {tier.name}
-            </h1>
-            <p className="t-h2 mb-3 max-w-[18ch] !font-bold">{tier.verdict}</p>
-            <p className="t-body font-semibold opacity-80">{tier.caption}</p>
-          </section>
-        </AppShell>
-      </div>
-
-      <main className="mx-auto w-full max-w-md px-4 pt-6 pb-4">
-        {mode === "limited" ? (
-          <div className="-mt-12 mb-6 rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_10px_30px_rgb(17_17_17/0.08)]">
-            <p className="t-h3 mb-1">{m.limited.title}</p>
-            <p className="t-small mb-4 text-ink/75">{m.limited.body}</p>
-            <Button variant="secondary" onClick={onUnlock}>
-              {m.limited.cta}
-            </Button>
-          </div>
-        ) : (
-        <>
-        {/* No income right now: tier (+ guide) only — no money-left or housing-share tiles. */}
-        {data.moneyLeft !== null && data.housingShare !== null && (
-        <>
-        <div className="-mt-12 mb-4 flex flex-col gap-3">
-          <Tile label={m.result.tiles.moneyLeft}>
-            <DirhamAmount value={data.moneyLeft} />
-          </Tile>
-          <Tile label={m.result.tiles.housingShare}>
-            <span dir="ltr">{Math.round(data.housingShare)}%</span>
-          </Tile>
-        </div>
-        <p className="t-small mb-6 text-grey">{m.result.benchmarks}</p>
-        </>
-        )}
-        {guide && (
-          <section aria-labelledby="guide-title" className="mb-8">
-            <p className="t-label mb-1 text-grey">{m.guide.title}</p>
-            <h2 id="guide-title" className="t-h2 mb-1">
-              {guide.name[locale]}
-            </h2>
-            <p className="t-body mb-4 text-ink/80">{guide.intro[locale]}</p>
-            <ol className="flex flex-col gap-2">
-              {guide.items.map((g, i) => (
-                <li key={i} className="flex items-start gap-3 rounded-[18px] border border-ink/10 bg-white p-4">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-sm font-black"
-                    style={{ background: ACCENTS[data.tier].hex, color: ACCENTS[data.tier].on }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-semibold">{g.title[locale]}</span>
-                    <span className="t-small text-grey">
-                      {m.guide.priceBands[g.priceBand] ?? g.priceBand} ·{" "}
-                      <span dir="ltr">{g.area}</span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {/* TODO: email the guide too, once an email provider is chosen. */}
-          </section>
-        )}
-        </>
-        )}
-
-        <div className="flex flex-col items-center gap-2">
+    <AppShell footer={false} fullHeight={false}>
+      <div className="flex flex-col gap-8 pt-6 pb-4">
+        {/* 1. The card, then Share as the main button. */}
+        <section className="flex flex-col gap-4">
+          <VibeCard id={vibe} label={m.result.youAre} headingId="vibe-name" pop />
           <Button onClick={share}>
-            {m.result.share}
+            {m.result.shareCta}
             <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
               <path d="M10 13V3m0 0L6 7m4-4 4 4M4 11v5h12v-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" className="min-h-12 px-3 text-[0.9375rem]" onClick={() => save("story")}>
+              {m.result.saveStory}
+            </Button>
+            <Button variant="secondary" className="min-h-12 px-3 text-[0.9375rem]" onClick={() => save("portrait")}>
+              {m.result.saveSquare}
+            </Button>
+            <Button variant="secondary" className="min-h-12 px-3 text-[0.9375rem]" onClick={whatsapp}>
+              {m.result.whatsapp}
+            </Button>
+            <Button variant="secondary" className="min-h-12 px-3 text-[0.9375rem]" onClick={copy} aria-live="polite">
+              {copied ? m.result.copied : m.result.copyLink}
+            </Button>
+          </div>
+          <TextField
+            label={m.result.nameLabel}
+            hint={m.result.nameHint}
+            value={nameDraft}
+            maxLength={20}
+            autoComplete="given-name"
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={() => setMyName(cleanName(nameDraft))}
+          />
+        </section>
+
+        {/* 2. Private reality check. */}
+        <PrivatePanel answers={answers} />
+
+        {/* 3. Ways in, from free to treat. */}
+        <WaysIn vibe={vibe} />
+
+        {/* 4. Compare and crew: only archetype ids and first names travel. */}
+        <section aria-labelledby="social-title" className="flex flex-col gap-3">
+          <h2 id="social-title" className="t-h2">
+            {m.result.social.title}
+          </h2>
+          {social.from && (
+            <Button
+              onClick={() => {
+                track("compare_tap", { vibe });
+                router.push(comparePath(me, social.from!) + "&me=a");
+              }}
+            >
+              {m.result.social.compareWith(social.from.name)}
+            </Button>
+          )}
+          {social.crew && social.inCrew ? (
+            <Button variant={social.from ? "secondary" : "primary"} onClick={() => router.push(crewPath(social.crew!))}>
+              {m.crew.title}
+            </Button>
+          ) : social.crew && !crewFull ? (
+            <Button
+              variant={social.from ? "secondary" : "primary"}
+              onClick={() => {
+                const crew = [...social.crew!, me];
+                track("crew_join", { size: crew.length });
+                setSocial({ ...social, crew, inCrew: true });
+                router.push(crewPath(crew));
+              }}
+            >
+              {m.result.social.addToCrew}
+            </Button>
+          ) : !social.crew ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                track("crew_create");
+                setSocial({ ...social, crew: [me], inCrew: true });
+                router.push(crewPath([me]));
+              }}
+            >
+              {m.result.social.makeCrew}
+            </Button>
+          ) : null}
+          <p className="t-small text-grey">{m.result.social.crewHint}</p>
+        </section>
+
+        {/* 5. Optional plan. */}
+        <PlanOptIn vibe={vibe} answers={answers} defaultName={myName} />
+
+        {/* 6. Partner offers: labelled Ad, collapsed, last. Hidden while there are none. */}
+        <Offers vibe={vibe} />
+
+        <div className="flex flex-col items-center gap-2">
           <Button
             variant="ghost"
             fullWidth={false}
@@ -156,29 +204,43 @@ export function ResultView({
           </Button>
         </div>
 
-        <p className="t-small mt-8 rounded-[18px] bg-soft p-4 text-grey">{m.result.disclaimer}</p>
+        <p className="t-small rounded-[18px] bg-soft p-4 text-grey">{m.result.disclaimer}</p>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-6 text-sm text-grey">
+        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-4 text-sm text-grey">
           <Link href="/privacy" className="underline-offset-4 hover:underline" onClick={() => track("privacy_view")}>
             {m.common.privacy}
           </Link>
-          {manageToken && (
-            <Link href={`/preferences?t=${manageToken}`} className="underline-offset-4 hover:underline">
-              {m.preferences.manage}
-            </Link>
-          )}
         </footer>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
-function Tile({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
+function Offers({ vibe }: { vibe: ArchetypeId }) {
+  const { m, locale } = useI18n();
+  const offers = OFFERS.filter((o) => o.archetypes.includes(vibe));
+  if (!offers.length) return null;
   return (
-    <div className="rounded-[20px] border border-ink/10 bg-white p-5 shadow-[0_10px_30px_rgb(17_17_17/0.08)]">
-      <p className="t-small mb-1 font-semibold text-grey">{label}</p>
-      <p className="t-h1 !text-[2.5rem]">{children}</p>
-      {note && <p className="t-small mt-1 text-grey">{note}</p>}
-    </div>
+    <details className="group rounded-[20px] border border-ink/10 bg-white" onToggle={(e) => e.currentTarget.open && track("offer_expand", { vibe })}>
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-5 font-bold">
+        {m.offers.heading}
+        <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <ul className="flex flex-col gap-2 px-5 pb-5">
+        {offers.map((o) => (
+          <li key={o.id}>
+            <a href={o.url} target="_blank" rel="sponsored noopener noreferrer" className="flex items-center gap-3 rounded-[16px] bg-soft p-4">
+              <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-white">{m.offers.ad}</span>
+              <span className="font-semibold">{o.title[locale]}</span>
+              <span className="ms-auto text-sm text-grey" dir="ltr">
+                {o.partner}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

@@ -42,7 +42,6 @@ export function Reveal({ onDone }: { onDone: () => void }) {
       <p key={text} className="t-h1 teo-enter" role="status" aria-live="polite">
         {text}
       </p>
-      <p className="t-small text-grey">{m.result.benchmarks}</p>
       <Button
         variant="ghost"
         fullWidth={false}

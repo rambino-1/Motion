@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ───────────────────────── TEO design tokens (spec §4) ─────────────────────────
+/* ───────────────────────── MyVibe design tokens ─────────────────────────
    White base, brand pink constant, frosted glass. No dark mode (CLAUDE.md rule 12). */
 
 :root {
@@ -16,13 +16,6 @@
   --glass-blur: 20px;
   --radius-card: 24px;
 
-  /* PROPOSED tier accents — not approved (see src/design/tokens.ts). */
-  --tier-survivor: #ff7a1a;
-  --tier-striver: #3d7dff;
-  --tier-saver: #12a05c;
-  --tier-quiet-wealth: #4b1fc2;
-  --tier-dubai-flex: #ffdb4d;
-  --tier-dreamer: #8fe0ff;
 
   /* Direction-aware enter offset for question transitions. */
   --enter-x: 24px;
@@ -41,12 +34,6 @@
   --color-grey: var(--grey);
   --color-pink: var(--pink);
 
-  --color-tier-survivor: var(--tier-survivor);
-  --color-tier-striver: var(--tier-striver);
-  --color-tier-saver: var(--tier-saver);
-  --color-tier-quiet-wealth: var(--tier-quiet-wealth);
-  --color-tier-dubai-flex: var(--tier-dubai-flex);
-  --color-tier-dreamer: var(--tier-dreamer);
 
   /* Latin fonts first; Arabic glyphs fall through to IBM Plex Sans Arabic.
      Western digits therefore always render in the Latin face (spec §4/§8). */

@@ -1,7 +1,7 @@
 /**
  * Analytics event stub (spec §10). Names are stable. The sink is chosen in Phase 8.
  * PRIVACY: never pass names, emails, phone numbers, salary, rent or other raw answers.
- * Allowed props: locale, tier, question id, method, booleans and similar metadata.
+ * Allowed props: locale, vibe, question id, method, booleans and similar metadata.
  */
 export type EventName =
   | "landing_view"
@@ -11,14 +11,12 @@ export type EventName =
   | "home_country_skip"
   | "reveal_start"
   | "reveal_skip"
-  | "gate_view"
-  | "gate_submit"
-  | "share_optin"
-  | "gate_skip"
   | "result_view"
   | "share_tap"
   | "save_image"
-  | "show_numbers_toggle"
+  | "compare_tap"
+  | "crew_create"
+  | "crew_join"
   | "plan_optin"
   | "offer_expand"
   | "privacy_view";

@@ -2,41 +2,50 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { EMPTY_ANSWERS, type Answers } from "./types";
+import type { Member } from "@/lib/vibe/links";
 
-/** Email-gate outcome for the current answers. */
-export type Unlock = { status: "locked" } | { status: "skipped" } | { status: "unlocked"; token: string | null };
-const LOCKED: Unlock = { status: "locked" };
+/** Where this visitor came from: a friend's link or a crew link. Archetype + optional first name only. */
+export type Social = { from: Member | null; crew: Member[] | null; /** This visitor already added themselves to `crew`. */ inCrew?: boolean };
+const NO_SOCIAL: Social = { from: null, crew: null, inCrew: false };
 
 type Ctx = {
   answers: Answers;
   update: (patch: Partial<Answers>) => void;
   reset: () => void;
-  /** Id of the saved quiz_results row for the current answers (prevents double writes). */
-  savedId: string | null;
-  setSavedId: (id: string | null) => void;
-  unlock: Unlock;
-  setUnlock: (u: Unlock) => void;
+  /** The reveal has played for the current answers (refresh skips it). */
+  revealed: boolean;
+  setRevealed: (v: boolean) => void;
+  social: Social;
+  setSocial: (s: Social) => void;
+  /** Optional first name the user chose to put on their own links. */
+  myName: string | null;
+  setMyName: (n: string | null) => void;
   hydrated: boolean;
 };
 
 const QuizContext = createContext<Ctx | null>(null);
-const KEY = "teo_quiz";
+const KEY = "myvibe_quiz";
 
-/** Holds answers in memory + sessionStorage, so a language switch or refresh never loses them. */
+/**
+ * Holds answers in memory + sessionStorage (this tab only), so a language switch or
+ * refresh never loses them. Nothing here is sent anywhere unless the user opts in to a plan.
+ */
 export function QuizProvider({ children }: { children: React.ReactNode }) {
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
-  const [savedId, setSavedId] = useState<string | null>(null);
-  const [unlock, setUnlock] = useState<Unlock>(LOCKED);
+  const [revealed, setRevealed] = useState(false);
+  const [social, setSocial] = useState<Social>(NO_SOCIAL);
+  const [myName, setMyName] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        setAnswers({ ...EMPTY_ANSWERS, ...parsed.answers });
-        setSavedId(parsed.savedId ?? null);
-        if (parsed.unlock?.status) setUnlock(parsed.unlock);
+        const p = JSON.parse(raw);
+        setAnswers({ ...EMPTY_ANSWERS, ...p.answers });
+        setRevealed(Boolean(p.revealed));
+        setSocial({ ...NO_SOCIAL, ...p.social });
+        setMyName(typeof p.myName === "string" ? p.myName : null);
       }
     } catch {}
     setHydrated(true);
@@ -45,23 +54,23 @@ export function QuizProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      sessionStorage.setItem(KEY, JSON.stringify({ answers, savedId, unlock }));
+      sessionStorage.setItem(KEY, JSON.stringify({ answers, revealed, social, myName }));
     } catch {}
-  }, [answers, savedId, unlock, hydrated]);
+  }, [answers, revealed, social, myName, hydrated]);
 
   const update = useCallback((patch: Partial<Answers>) => {
     setAnswers((a) => ({ ...a, ...patch }));
-    setSavedId(null);
-    setUnlock(LOCKED);
+    setRevealed(false);
   }, []);
   const reset = useCallback(() => {
     setAnswers(EMPTY_ANSWERS);
-    setSavedId(null);
-    setUnlock(LOCKED);
+    setRevealed(false);
   }, []);
 
-  const value = useMemo(() => ({ answers, update, reset, savedId, setSavedId, unlock, setUnlock, hydrated }),
-    [answers, update, reset, savedId, unlock, hydrated],);
+  const value = useMemo(
+    () => ({ answers, update, reset, revealed, setRevealed, social, setSocial, myName, setMyName, hydrated }),
+    [answers, update, reset, revealed, social, myName, hydrated],
+  );
   return <QuizContext.Provider value={value}>{children}</QuizContext.Provider>;
 }
 

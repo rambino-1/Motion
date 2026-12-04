@@ -34,7 +34,7 @@ export function AppShell({
       )}
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 pt-4">
         <Link href="/" className="t-h3 rounded-md focus-visible:outline-3 focus-visible:outline-ink" lang="en" dir="ltr">
-          TEO<span className="text-pink">.</span>
+          MyVibe<span className="text-pink">.</span>
         </Link>
         <div className="flex items-center gap-2">
           {headerExtra}

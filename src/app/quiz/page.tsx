@@ -8,21 +8,13 @@ import { cx } from "@/components/ui/cx";
 import { DirhamAmount, formatAmount } from "@/components/ui/Dirham";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import {
-  DEPENDENTS,
-  HOUSING_CHIPS,
-  SEND_SAVE,
-  sendSaveAmount,
-  SPEND,
-  WEEKLY_HOURS,
-  WORK_STATUS,
-  requiredCount,
-  stepsFor,
-  type StepId,
-} from "@/lib/quiz/types";
+import { COUNTRIES } from "@/lib/quiz/countries";
+import { BONUS_OPTIONS, DEPENDENTS, FRIDAY_OPTIONS, HOUSING_CHIPS, MONEY_STEPS, SEND_SAVE, STEPS, type StepId } from "@/lib/quiz/types";
+import type { ArchetypeId } from "@/lib/vibe/archetypes";
+import { afterRent, sendSaveAmount } from "@/lib/vibe/money";
 import { track } from "@/lib/analytics";
 
-const AUTO_ADVANCE_MS = 250; // research: show the selected state briefly, then move on
+const AUTO_ADVANCE_MS = 250; // show the selected state briefly, then move on
 
 export default function QuizPage() {
   const { m, locale } = useI18n();
@@ -31,25 +23,27 @@ export default function QuizPage() {
   const [index, setIndex] = useState(0);
   const [error, setError] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // "Not working right now" removes the income question from this person's path.
-  const steps = stepsFor(answers);
-  const step: StepId = steps[Math.min(index, steps.length - 1)];
+  const step: StepId = STEPS[index];
   const q = m.quiz;
 
-  // No account needed: the email gate comes after the reveal (founder override, 2 Dec 2026).
   useEffect(() => {
     track("quiz_start", { locale });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // "Add your home country" on the result screen jumps straight to that question.
+  useEffect(() => {
+    if (hydrated && new URLSearchParams(window.location.search).get("step") === "home") setIndex(STEPS.indexOf("home"));
+  }, [hydrated]);
 
   function next() {
     setError(undefined);
     track("question_complete", { question_id: step });
-    if (index < steps.length - 1) setIndex(index + 1);
+    if (index < STEPS.length - 1) setIndex(index + 1);
     else router.push("/result");
   }
   function back() {
+    clearTimeout(timer.current);
     setError(undefined);
     if (index === 0) router.push("/");
     else setIndex(index - 1);
@@ -62,8 +56,8 @@ export default function QuizPage() {
 
   if (!hydrated) return <AppShell footer={false}>{null}</AppShell>;
 
-  const required = requiredCount(steps);
-  const label = q.progress(index + 1, steps.length);
+  const label = q.progress(index + 1, STEPS.length) + (step === "home" ? ` · ${q.optional}` : "");
+  const base = afterRent(answers);
 
   return (
     <div className="relative overflow-hidden">
@@ -82,7 +76,7 @@ export default function QuizPage() {
               </svg>
             </button>
             <div className="flex-1">
-              <ProgressBar step={index + 1} total={required} label={label} />
+              <ProgressBar step={index + 1} total={STEPS.length} label={label} />
             </div>
           </div>
           <p className="t-small mb-6 font-semibold text-grey" aria-live="polite">
@@ -90,26 +84,15 @@ export default function QuizPage() {
           </p>
 
           <section key={step} className="teo-enter flex flex-1 flex-col">
-            {step === "work" && <WorkStatusPills value={answers.workStatus} onPick={(v) => pickAndAdvance({ workStatus: v, ...(v === "not_working" ? { pay: null, weeklyHours: null } : {}) })} />}
-
             {step === "pay" && (
               <Numeric
-                prompt={answers.workStatus === "self_employed" ? q.pay.promptSelf : q.pay.prompt}
+                prompt={q.pay.prompt}
                 hint={q.pay.hint}
                 value={answers.pay}
                 onChange={(v) => update({ pay: v })}
                 error={error}
-                onSubmit={() => (answers.pay && answers.pay > 0 ? next() : setError(q.pay.error))}
+                onSubmit={() => (answers.pay !== null ? next() : setError(q.pay.error))}
                 cta={m.common.continue}
-              />
-            )}
-
-            {step === "hours" && (
-              <PillQuestion
-                prompt={q.hours.prompt}
-                options={WEEKLY_HOURS.map((h) => ({ value: h, label: q.hours.options[h] }))}
-                value={answers.weeklyHours}
-                onPick={(weeklyHours) => pickAndAdvance({ weeklyHours })}
               />
             )}
 
@@ -121,7 +104,7 @@ export default function QuizPage() {
                 onChange={(v) => update({ housingCost: v })}
                 error={error}
                 onSubmit={() =>
-                  (answers.housingCost ?? 0) > 0 || answers.housingChips.includes("company_provides") ? next() : setError(q.housing.error)
+                  answers.housingCost !== null || answers.housingChips.includes("company_provides") ? next() : setError(q.housing.error)
                 }
                 cta={m.common.continue}
               >
@@ -160,16 +143,17 @@ export default function QuizPage() {
 
             {step === "sendSave" && (
               <>
-                <h1 className="t-h1 mb-6">{q.sendSave.prompt}</h1>
+                <h1 className="t-h1 mb-2">{q.sendSave.prompt}</h1>
+                <p className="t-small mb-6 text-grey">{base !== null ? q.sendSave.hintAmounts : " "}</p>
                 <AnswerRows
                   label={q.sendSave.prompt}
                   value={answers.sendSave}
                   onChange={(v) => pickAndAdvance({ sendSave: v as (typeof SEND_SAVE)[number] })}
                   options={SEND_SAVE.map((s, i) => {
                     const emoji = ["🪙", "💰", "💸", "🏦"][i];
-                    // Working: amounts worked out from their income. Not working: word options.
-                    if (answers.pay === null || answers.pay <= 0) return { value: s, label: q.sendSave.options[s], emoji };
-                    const amount = sendSaveAmount(answers.pay, s);
+                    // Amounts worked out from what's left after rent; word options when nothing's left.
+                    if (base === null) return { value: s, label: q.sendSave.options[s], emoji };
+                    const amount = sendSaveAmount(base, s);
                     return {
                       value: s,
                       emoji,
@@ -186,36 +170,69 @@ export default function QuizPage() {
               </>
             )}
 
-            {step === "spend" && (
+            {step === "friday" && (
+              <VibeTiles
+                prompt={q.friday.prompt}
+                options={FRIDAY_OPTIONS}
+                tile={(id) => m.vibes[id].friday}
+                value={answers.friday}
+                onPick={(friday) => pickAndAdvance({ friday })}
+              />
+            )}
+
+            {step === "bonus" && (
+              <VibeTiles
+                prompt={q.bonus.prompt}
+                options={BONUS_OPTIONS}
+                tile={(id) => m.vibes[id].bonus}
+                value={answers.bonus}
+                onPick={(bonus) => pickAndAdvance({ bonus })}
+              />
+            )}
+
+            {step === "home" && (
               <>
-                <h1 className="t-h1 mb-6">{q.spend.prompt}</h1>
-                <div role="radiogroup" aria-label={q.spend.prompt} className="grid grid-cols-2 gap-3">
-                  {SPEND.map((s) => {
-                    const selected = answers.biggestSpend === s;
+                <h1 className="t-h1 mb-2">{q.home.prompt}</h1>
+                <p className="t-small mb-6 text-grey">{q.home.hint}</p>
+                <div role="radiogroup" aria-label={q.home.prompt} className="grid grid-cols-2 gap-2">
+                  {COUNTRIES.map((c) => {
+                    const selected = answers.homeCountry === c.code;
                     return (
                       <button
-                        key={s}
+                        key={c.code}
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        onClick={() => pickAndAdvance({ biggestSpend: s })}
+                        onClick={() => pickAndAdvance({ homeCountry: c.code })}
                         className={cx(
-                          "glass flex min-h-24 flex-col items-start justify-between rounded-[20px] p-4 text-start text-lg font-semibold",
-                          "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-ink",
-                          selected ? "-translate-y-0.5 bg-white/95! shadow-[0_12px_32px_rgb(255_61_139/0.22)] ring-2 ring-pink" : "hover:bg-white/75",
+                          "glass min-h-12 rounded-[16px] px-3 text-start text-base font-semibold",
+                          "focus-visible:outline-3 focus-visible:outline-ink",
+                          selected ? "bg-pink! text-ink" : "hover:bg-white/75",
                         )}
                       >
-                        <span aria-hidden="true" className="text-2xl">
-                          {EMOJI[s]}
-                        </span>
-                        {q.spend.options[s]}
+                        {c[locale]}
                       </button>
                     );
                   })}
                 </div>
+                <div className="mt-auto flex justify-center pt-6 pb-6">
+                  <Button
+                    variant="ghost"
+                    fullWidth={false}
+                    className="min-h-12 px-5 text-base underline"
+                    onClick={() => {
+                      track("home_country_skip");
+                      update({ homeCountry: null });
+                      next();
+                    }}
+                  >
+                    {q.home.skip}
+                  </Button>
+                </div>
               </>
             )}
 
+            {MONEY_STEPS.includes(step) && <LockLine text={q.lock} />}
           </section>
         </AppShell>
       </div>
@@ -228,13 +245,19 @@ const EMOJI: Record<string, string> = {
   partner: "🧑‍🤝‍🧑",
   kids: "🧒",
   family_home: "🏠",
-  rent: "🔑",
-  school: "🎒",
-  car: "🚗",
-  going_out: "🍽️",
-  family: "👨‍👩‍👧",
-  shopping: "🛍️",
 };
+
+function LockLine({ text }: { text: string }) {
+  return (
+    <p className="t-small order-first mb-4 flex items-center gap-2 font-semibold text-grey">
+      <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden="true">
+        <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+        <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+      {text}
+    </p>
+  );
+}
 
 function Numeric({
   prompt,
@@ -279,75 +302,45 @@ function Numeric({
   );
 }
 
-/** Question 1: three pill options, single choice, auto-advance. */
-function WorkStatusPills({
-  value,
-  onPick,
-}: {
-  value: (typeof WORK_STATUS)[number] | null;
-  onPick: (v: (typeof WORK_STATUS)[number]) => void;
-}) {
-  const { m } = useI18n();
-  return (
-    <>
-      <h1 className="t-h1 mb-6">{m.quiz.work.prompt}</h1>
-      <div role="radiogroup" aria-label={m.quiz.work.prompt} className="flex flex-col gap-3">
-        {WORK_STATUS.map((w) => {
-          const selected = value === w;
-          return (
-            <button
-              key={w}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onPick(w)}
-              className={cx(
-                "glass flex min-h-16 w-full items-center justify-center rounded-full px-6 text-lg font-semibold",
-                "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-ink",
-                selected ? "-translate-y-0.5 bg-pink! text-ink shadow-[0_12px_32px_rgb(255_61_139/0.3)]" : "hover:bg-white/75",
-              )}
-            >
-              {m.quiz.work.options[w]}
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
-/** Single-choice pill question (auto-advance). */
-function PillQuestion<T extends string | number>({
+/**
+ * Q1 / Q2: eight tiles, each mapping to one archetype. No prices, no income cues, and
+ * deliberately neutral (no archetype colours or badges) so the tiles don't give the mapping away.
+ */
+function VibeTiles({
   prompt,
   options,
+  tile,
   value,
   onPick,
 }: {
   prompt: string;
-  options: { value: T; label: string }[];
-  value: T | null;
-  onPick: (v: T) => void;
+  options: readonly ArchetypeId[];
+  tile: (id: ArchetypeId) => { label: string; flavor: string };
+  value: ArchetypeId | null;
+  onPick: (v: ArchetypeId) => void;
 }) {
   return (
     <>
-      <h1 className="t-h1 mb-6">{prompt}</h1>
-      <div role="radiogroup" aria-label={prompt} className="flex flex-col gap-3">
-        {options.map((o) => {
-          const selected = value === o.value;
+      <h1 className="t-h1 mb-6 !text-[clamp(2rem,9vw,2.75rem)]">{prompt}</h1>
+      <div role="radiogroup" aria-label={prompt} className="grid grid-cols-2 gap-3 pb-6">
+        {options.map((id) => {
+          const t = tile(id);
+          const selected = value === id;
           return (
             <button
-              key={String(o.value)}
+              key={id}
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => onPick(o.value)}
+              onClick={() => onPick(id)}
               className={cx(
-                "glass flex min-h-16 w-full items-center justify-center rounded-full px-6 text-lg font-semibold",
-                "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-ink",
-                selected ? "-translate-y-0.5 bg-pink! text-ink shadow-[0_12px_32px_rgb(255_61_139/0.3)]" : "hover:bg-white/75",
+                "glass flex min-h-32 flex-col items-start gap-1 rounded-[20px] p-3.5 text-start",
+                "transition-[transform,background-color,box-shadow] duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                selected ? "-translate-y-0.5 bg-white/95! shadow-[0_12px_32px_rgb(255_61_139/0.22)] ring-2 ring-pink" : "hover:bg-white/75",
               )}
             >
-              <span dir="auto">{o.label}</span>
+              <span className=" text-base leading-tight font-extrabold">{t.label}</span>
+              <span className="text-[0.8125rem] leading-snug font-medium text-ink/75">{t.flavor}</span>
             </button>
           );
         })}
