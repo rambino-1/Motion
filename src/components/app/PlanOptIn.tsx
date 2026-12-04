@@ -43,10 +43,15 @@ export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; a
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ channel, contact: value, firstName: firstName.trim() || null, consent: true, locale, vibe, answers }),
       });
-      if (!r.ok) throw new Error();
-      const body = (await r.json()) as { saved: boolean; token: string | null };
-      track("plan_optin", { channel, vibe });
-      setStatus({ kind: "done", saved: body.saved, token: body.token });
+      const body = (await r.json().catch(() => null)) as { saved?: boolean; token?: string | null; reason?: string } | null;
+      if (!body || (!r.ok && body.reason !== "unavailable")) throw new Error();
+      if (body.saved && body.token) {
+        track("plan_optin", { channel, vibe });
+        setStatus({ kind: "done", saved: true, token: body.token });
+        return;
+      }
+      // Database isn't connected, or the save didn't land. Honest, and not a crash.
+      setStatus({ kind: "done", saved: false, token: null });
     } catch {
       setStatus({ kind: "error" });
     }
@@ -55,7 +60,7 @@ export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; a
   if (status.kind === "done")
     return (
       <section className="rounded-[24px] border border-ink/10 bg-white p-5" role="status">
-        <p className="t-h3">{status.saved ? t.done : t.donePreview}</p>
+        <p className="t-h3">{status.saved ? t.done : t.doneUnavailable}</p>
         {status.token && (
           <Link href={`/preferences?t=${status.token}`} className="t-small mt-2 inline-block text-grey underline underline-offset-4">
             {t.manage}

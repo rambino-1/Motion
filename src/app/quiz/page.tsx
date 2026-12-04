@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { AmountField, AnswerRows, Backdrop, Button, Chip, ProgressBar } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { DirhamAmount, formatAmount } from "@/components/ui/Dirham";
+import { RowIcon, type RowIconName } from "@/components/ui/RowIcon";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { COUNTRIES } from "@/lib/quiz/countries";
@@ -75,7 +76,7 @@ export default function QuizPage() {
                 <path d="M16 10H4m5-5-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <ProgressBar step={index + 1} total={STEPS.length} label={label} />
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function QuizPage() {
                   label={q.dependents.prompt}
                   value={answers.dependents}
                   onChange={(v) => pickAndAdvance({ dependents: v as (typeof DEPENDENTS)[number] })}
-                  options={DEPENDENTS.map((d) => ({ value: d, label: q.dependents.options[d], emoji: EMOJI[d] }))}
+                  options={DEPENDENTS.map((d) => ({ value: d, label: q.dependents.options[d], icon: <RowIcon name={DEPENDENT_ICON[d]} /> }))}
                 />
               </>
             )}
@@ -149,14 +150,14 @@ export default function QuizPage() {
                   label={q.sendSave.prompt}
                   value={answers.sendSave}
                   onChange={(v) => pickAndAdvance({ sendSave: v as (typeof SEND_SAVE)[number] })}
-                  options={SEND_SAVE.map((s, i) => {
-                    const emoji = ["🪙", "💰", "💸", "🏦"][i];
+                  options={SEND_SAVE.map((s) => {
+                    const icon = <RowIcon name={SEND_ICON[s]} />;
                     // Amounts worked out from what's left after rent; word options when nothing's left.
-                    if (base === null) return { value: s, label: q.sendSave.options[s], emoji };
+                    if (base === null) return { value: s, label: q.sendSave.options[s], icon };
                     const amount = sendSaveAmount(base, s);
                     return {
                       value: s,
-                      emoji,
+                      icon,
                       ariaLabel: q.sendSave.about(formatAmount(amount)),
                       label: (
                         <span className="inline-flex items-baseline gap-[0.35em]">
@@ -240,11 +241,18 @@ export default function QuizPage() {
   );
 }
 
-const EMOJI: Record<string, string> = {
-  just_me: "🙋",
-  partner: "🧑‍🤝‍🧑",
-  kids: "🧒",
-  family_home: "🏠",
+const DEPENDENT_ICON: Record<(typeof DEPENDENTS)[number], RowIconName> = {
+  just_me: "person",
+  partner: "people",
+  kids: "child",
+  family_home: "home",
+};
+
+const SEND_ICON: Record<(typeof SEND_SAVE)[number], RowIconName> = {
+  almost_nothing: "coin",
+  a_little: "coins",
+  a_good_chunk: "pile",
+  most: "stack",
 };
 
 function LockLine({ text }: { text: string }) {
@@ -339,7 +347,7 @@ function VibeTiles({
                 selected ? "-translate-y-0.5 bg-white/95! shadow-[0_12px_32px_rgb(255_61_139/0.22)] ring-2 ring-pink" : "hover:bg-white/75",
               )}
             >
-              <span className=" text-base leading-tight font-extrabold">{t.label}</span>
+              <span className="text-base leading-tight font-extrabold text-balance">{t.label}</span>
               <span className="text-[0.8125rem] leading-snug font-medium text-ink/75">{t.flavor}</span>
             </button>
           );

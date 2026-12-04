@@ -4,6 +4,7 @@ import { Inter, Inter_Tight, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, dirOf, isLocale } from "@/i18n/config";
 import { QuizProvider } from "@/lib/quiz/QuizProvider";
+import { siteOrigin } from "@/lib/site";
 import "./globals.css";
 
 // Body: clean grotesk. Display: heavy, tight grotesk for Wrapped-style headlines.
@@ -12,12 +13,20 @@ const interTight = Inter_Tight({ subsets: ["latin"], weight: ["800", "900"], var
 // Arabic: IBM Plex Sans Arabic (SIL Open Font License 1.1 — OK to bundle).
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "700"], variable: "--font-arabic", display: "swap" });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://myvibe.ae";
+const SITE_URL = siteOrigin();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "MyVibe — What's your Dubai vibe?",
   description: "7 questions. 40 seconds. Find your Dubai vibe, then see what your friends are.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.png", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   openGraph: {
     title: "MyVibe — What's your Dubai vibe?",
     description: "7 questions. 40 seconds. Find your Dubai vibe, then see what your friends are.",

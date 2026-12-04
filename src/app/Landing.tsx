@@ -24,7 +24,11 @@ export function Landing({ friend = null, crew = null }: { friend?: Member | null
   const router = useRouter();
   const { answers, reset, setSocial, hydrated } = useQuiz();
 
-  useEffect(() => track("landing_view", { friend: Boolean(friend), crew: Boolean(crew) }), [friend, crew]);
+  useEffect(() => {
+    track("landing_view", { friend: Boolean(friend), crew: Boolean(crew) });
+    // The quiz bundle is the next tap. Prefetch it so the first tap isn't waiting on the route.
+    router.prefetch("/quiz");
+  }, [friend, crew, router]);
 
   function start() {
     setSocial({ from: friend, crew });
@@ -54,14 +58,14 @@ export function Landing({ friend = null, crew = null }: { friend?: Member | null
               <>
                 <h1 className="t-h1 mb-4 !text-[clamp(2.75rem,13vw,4rem)]">{m.landing.headline}</h1>
                 <p className="t-body mb-8 text-ink/80">{crew ? m.landing.crew(crew.length) : m.landing.subline}</p>
-                <div className="relative mx-auto h-60 w-full max-w-[22rem]" aria-hidden="true">
+                <div className="relative mx-auto h-[19rem] w-full max-w-[22rem]" aria-hidden="true">
                   {FAN.map((id, i) => (
                     <div
                       key={id}
-                      className="absolute inset-x-6 top-0"
-                      style={{ transform: `translateY(${i * 34}px) rotate(${(i - 1) * 5}deg)`, zIndex: i }}
+                      className="absolute inset-x-2 top-0"
+                      style={{ transform: `translateY(${i * 4.65}rem) rotate(${(i - 1) * 2.5}deg)`, zIndex: i }}
                     >
-                      <VibeCard id={id} size="sm" className="shadow-[0_10px_30px_rgb(17_17_17/0.15)]" />
+                      <VibeCard id={id} size="sm" className="shadow-[0_10px_30px_rgb(17_17_17/0.12)]" />
                     </div>
                   ))}
                 </div>

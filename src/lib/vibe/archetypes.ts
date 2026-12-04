@@ -84,7 +84,11 @@ export type WayIn = {
   price: Price | null;
   /** false = published but may change or may not be regular (brief marks it UNCONFIRMED). */
   confirmed: boolean;
-  source?: { name: string; url: string; date: string };
+  /**
+   * Source name and date in both languages. Arabic names are a draft for
+   * native Gulf Arabic review. Dates use Western digits in both.
+   */
+  source?: { name: { en: string; ar: string }; url: string; date: { en: string; ar: string } };
 };
 
 /**
@@ -96,7 +100,11 @@ export const WAYS_IN: Record<ArchetypeId, { free: WayIn; treat: WayIn }> = {
     free: {
       price: { kind: "free" },
       confirmed: true,
-      source: { name: "Do Dubai", url: "https://dodubai.ae/article/mohammed-bin-rashid-library-visitor-guide", date: "29 Nov 2026" },
+      source: {
+        name: { en: "Do Dubai", ar: "دو دبي" },
+        url: "https://dodubai.ae/article/mohammed-bin-rashid-library-visitor-guide",
+        date: { en: "29 Nov 2026", ar: "29 نوفمبر 2026" },
+      },
     },
     treat: { price: null, confirmed: false },
   },
@@ -109,9 +117,9 @@ export const WAYS_IN: Record<ArchetypeId, { free: WayIn; treat: WayIn }> = {
       price: { kind: "free" },
       confirmed: false,
       source: {
-        name: "Gulf News",
+        name: { en: "Gulf News", ar: "الخليج" },
         url: "https://gulfnews.com/lifestyle/alserkal-art-month-2026-the-ultimate-opening-weekend-guide-1.500510364",
-        date: "17 Apr 2026",
+        date: { en: "17 Apr 2026", ar: "17 أبريل 2026" },
       },
     },
     treat: { price: null, confirmed: false },
@@ -124,7 +132,11 @@ export const WAYS_IN: Record<ArchetypeId, { free: WayIn; treat: WayIn }> = {
     free: {
       price: { kind: "aed", min: 5 },
       confirmed: true,
-      source: { name: "Dubai Public Parks", url: "https://dubaipublicparks.ae/", date: "3 Dec 2026" },
+      source: {
+        name: { en: "Dubai Public Parks", ar: "حدائق دبي العامة" },
+        url: "https://dubaipublicparks.ae/",
+        date: { en: "3 Dec 2026", ar: "3 ديسمبر 2026" },
+      },
     },
     treat: { price: { kind: "aed", min: 169, max: 550 }, confirmed: false },
   },
@@ -137,19 +149,31 @@ export const WAYS_IN: Record<ArchetypeId, { free: WayIn; treat: WayIn }> = {
     treat: {
       price: { kind: "aed", min: 150, max: 500 },
       confirmed: false,
-      source: { name: "BeachClubDXB", url: "https://beachclubdxb.com/blog/beach-club-brunch-deals-dubai-2026", date: "Mar 2026" },
+      source: {
+        name: { en: "BeachClubDXB", ar: "بيتش كلوب دبي" },
+        url: "https://beachclubdxb.com/blog/beach-club-brunch-deals-dubai-2026",
+        date: { en: "Mar 2026", ar: "مارس 2026" },
+      },
     },
   },
   pathfinder: {
     free: {
       price: { kind: "free" },
       confirmed: true,
-      source: { name: "Time Out Dubai", url: "https://www.timeoutdubai.com/things-to-do/free-activitives-dubai-2026", date: "14 Jan 2026" },
+      source: {
+        name: { en: "Time Out Dubai", ar: "تايم أوت دبي" },
+        url: "https://www.timeoutdubai.com/things-to-do/free-activitives-dubai-2026",
+        date: { en: "14 Jan 2026", ar: "14 يناير 2026" },
+      },
     },
     treat: {
       price: { kind: "aed", min: 999, max: 1695 },
       confirmed: false,
-      source: { name: "Bloomtopia", url: "https://bloomtopia.ae/answers/how-much-is-a-hot-air-balloon-ride-in-dubai", date: "30 Nov 2026" },
+      source: {
+        name: { en: "Bloomtopia", ar: "بلومتوبيا" },
+        url: "https://bloomtopia.ae/answers/how-much-is-a-hot-air-balloon-ride-in-dubai",
+        date: { en: "30 Nov 2026", ar: "30 نوفمبر 2026" },
+      },
     },
   },
 };

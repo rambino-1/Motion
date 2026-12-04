@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 
-type Option = { value: string; label: ReactNode; emoji?: string; ariaLabel?: string };
+type Option = { value: string; label: ReactNode; emoji?: string; icon?: ReactNode; ariaLabel?: string };
 
 /** Stacked glass answer rows. Single choice; the selected row brightens and lifts. */
 export function AnswerRows({
@@ -38,9 +38,9 @@ export function AnswerRows({
                 : "hover:bg-white/75",
             )}
           >
-            {o.emoji && (
-              <span aria-hidden="true" className="text-2xl">
-                {o.emoji}
+            {(o.icon || o.emoji) && (
+              <span aria-hidden="true" className={o.icon ? "grid size-7 shrink-0 place-items-center" : "text-2xl"}>
+                {o.icon ?? o.emoji}
               </span>
             )}
             <span className="flex-1">{o.label}</span>

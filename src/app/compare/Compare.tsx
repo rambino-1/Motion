@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { VibeCard } from "@/components/app/VibeCard";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
+import { absoluteUrl } from "@/lib/site";
 import { comparePath, parseMember } from "@/lib/vibe/links";
 import { track } from "@/lib/analytics";
 
@@ -40,7 +41,7 @@ export function Compare({ a: rawA, b: rawB }: { a: string; b: string }) {
   const line = pairLine(aLabel);
 
   async function share() {
-    const url = window.location.origin + comparePath(A!, B!);
+    const url = absoluteUrl(comparePath(A!, B!));
     // Shared text never says "You": the reader isn't the sender.
     const text = m.compare.shareText(pairLine(A!.name ?? m.compare.friend));
     track("share_tap", { method: "compare" });

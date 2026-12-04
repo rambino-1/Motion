@@ -12,7 +12,7 @@ const vibes: Messages["vibes"] = {
     name: "المنظّم",
     line: "دبي تمشي على جدولي.",
     identity: "يخطط لكل شي، يعرف كل اختصار، وينجز.", // [NEW]
-    friday: { label: "الإيميلات خالصة قبل 10", flavor: "المشاوير خلصت، الأسبوع مرتب، وبعدها أرتاح." }, // [NEW]
+    friday: { label: "الإيميلات خالصة قبل\u00A010", flavor: "المشاوير خلصت، الأسبوع مرتب، وبعدها أرتاح." }, // [NEW] [needs native Gulf Arabic check]
     bonus: { label: "أطوّر عدّتي", flavor: "لابتوب أحسن، كرسي أحسن، نظام أحسن." }, // [NEW]
     places: ["ركض في كايت بيتش", "مكتب في المكتبة", "يوم في مساحة عمل"], // [NEW]
     ways: {
@@ -58,7 +58,7 @@ const vibes: Messages["vibes"] = {
     friday: { label: "أعزم الشلة", flavor: "عندي في البيت، الكل معزوم، والأكل علي." }, // [NEW]
     bonus: { label: "أدلّع اللي أحبهم", flavor: "العشا علي، وتذاكر للأهل." }, // [NEW]
     places: ["حديقة الزعبيل", "سفرة طويلة", "ليلة ألعاب"], // [NEW]
-    ways: { free: "شوي في حديقة الزعبيل بمناطق الشوي (دخول الحديقة)", treat: "تستضيف السفرة الطويلة في برانش الجمعة، للشخص" }, // [NEW]
+    ways: { free: "شوي في حديقة الزعبيل بمناطق الشوي (دخول الحديقة)", treat: "تستضيف السفرة الطويلة في برانش الجمعة،\u00A0للشخص" }, // [NEW] [needs native Gulf Arabic check]
     pair: "اللمّة", // [NEW]
   },
   night_owl: {
@@ -110,7 +110,7 @@ export const ar: Messages = {
     start: "اعرف فايبي", // [NEW]
   },
   landing: {
-    headline: "وش هي فايبك في دبي؟",
+    headline: "وش هي فايبك في\u00A0دبي؟", // [needs native Gulf Arabic check]
     subline: "7 أسئلة. 40 ثانية. أرقامك تبقى في جوالك.",
     friend: (name: string | null, vibe: string) => (name ? `${name}: ${vibe}.` : `فايب صديقك: ${vibe}.`), // [NEW]
     friendAsk: "وأنت، وش فايبك؟", // [NEW]
@@ -121,7 +121,7 @@ export const ar: Messages = {
     optional: "اختياري",
     lock: "بس لفحصك الخاص. ما يطلع على بطاقتك أبداً.", // [NEW]
     pay: {
-      prompt: "كم يوصل حسابك كل شهر؟",
+      prompt: "كم يوصل حسابك كل\u00A0شهر؟", // [needs native Gulf Arabic check]
       hint: "الرقم التقريبي يكفي.",
       error: "يُرجى إدخال مبلغ شهري (صفر مقبول).",
     },
@@ -137,7 +137,7 @@ export const ar: Messages = {
       options: { just_me: "أنا بس", partner: "الشريك", kids: "الأطفال", family_home: "الأهل في البلد" },
     },
     sendSave: {
-      prompt: "كم يبقى أو يروح لأهلك؟",
+      prompt: "كم يبقى أو يروح\u00A0لأهلك؟", // [needs native Gulf Arabic check]
       hintAmounts: "من اللي يبقى بعد الإيجار.", // [NEW]
       aboutPrefix: "تقريباً",
       about: (amount: string) => `تقريباً ${amount} درهم`,
@@ -149,7 +149,7 @@ export const ar: Messages = {
       },
     },
     friday: { prompt: "عندك جمعة فاضية في دبي. وش الخطة؟" },
-    bonus: { prompt: "وصلك بونص. وش تسوي؟" },
+    bonus: { prompt: "وصلك بونص. وش\u00A0تسوي؟" }, // [needs native Gulf Arabic check]
     home: {
       prompt: "وين بلدك؟",
       hint: "يوريك راتبك كم يسوى في بلدك. على شاشتك بس.", // [NEW]
@@ -169,12 +169,15 @@ export const ar: Messages = {
     saveStory: "احفظ صورة الستوري", // [NEW]
     saveSquare: "احفظ صورة 4:5", // [NEW]
     whatsapp: "أرسل على واتساب", // [NEW]
+    tiktok: "تيك توك", // [NEW] [needs native Gulf Arabic check]
+    tiktokSaved: "انحفظت صورة الستوري. المقطع المتحرك مو جاهز، فانشر الصورة.", // [NEW] [needs native Gulf Arabic check]
     copyLink: "انسخ الرابط", // [NEW]
     copied: "تم نسخ الرابط",
     nameLabel: "اسمك الأول على الروابط (اختياري)", // [NEW]
     nameHint: "عشان ربعك يعرفون مين أرسل. ما في شي ثاني في الرابط.", // [NEW]
     private: {
       title: "لك بس", // [NEW]
+      see: "شوف فحصي الخاص", // [NEW] [needs native Gulf Arabic check]
       sub: "خاص. ما يطلع على بطاقتك أبداً.", // [NEW]
       moneyLeft: "يبقى لك كل شهر",
       moneyLeftNote: "بعد الإيجار واللي ترسله أو تدّخره.", // [NEW]
@@ -193,7 +196,7 @@ export const ar: Messages = {
       priceFree: "مجاني",
       priceFrom: "من",
       priceUnknown: "السعر غير مؤكد", // [NEW]
-      unconfirmed: "غير مؤكد، وممكن يتغير", // [NEW]
+      pricesVary: "الأسعار تتغير، تأكد قبل ما تروح", // [NEW] [needs native Gulf Arabic check]
       perHead: "للشخص", // [NEW]
       source: "المصدر", // [NEW]
       checked: (date: string) => `تم التحقق في ${date}`, // [NEW]
@@ -201,6 +204,9 @@ export const ar: Messages = {
     social: {
       title: "قارن الفايب", // [NEW]
       compareWith: (name: string | null) => (name ? `قارن مع ${name}` : "قارن مع صديقك"), // [NEW]
+      compareFriend: "قارن مع صديق", // [NEW] [needs native Gulf Arabic check]
+      pickFriend: "اختر الفايب", // [NEW] [needs native Gulf Arabic check]
+      friendName: "الاسم الأول (اختياري)", // [NEW] [needs native Gulf Arabic check]
       addToCrew: "ضيفني على الشلة", // [NEW]
       makeCrew: "سوّ شلتك. شوف فايب الكل.",
       crewHint: "أرسله لقروبك. كل واحد يضيف فايبه ويرسله.", // [NEW]
@@ -223,7 +229,7 @@ export const ar: Messages = {
     errorEmail: "البريد الإلكتروني غير صحيح.",
     errorPhone: "الرقم غير صحيح.", // [NEW]
     done: "تم الحفظ. خطتك في الطريق.", // [NEW]
-    donePreview: "وضع المعاينة: ما انحفظ شي.", // [NEW]
+    doneUnavailable: "ما نقدر نرسل خطتك الحين. ما انحفظ شي، ونتيجتك تبقى في جوالك.", // [NEW] [needs native Gulf Arabic check]
     manage: "إدارة خطتك أو حذفها", // [NEW]
   },
   offers: {
@@ -259,7 +265,7 @@ export const ar: Messages = {
     delete: "أوقف الرسائل واحذف خطتي", // [NEW]
     deleted: "تم. انحذفت خطتك وطريقة تواصلك.", // [NEW]
     invalid: "هذا الرابط غير صالح أو منتهي.",
-    preview: "وضع المعاينة — ما في شي محفوظ بعد.",
+    preview: "الخطط المحفوظة غير متاحة الحين. ما في شي محفوظ من هالزيارة.", // [needs native Gulf Arabic check]
   },
   privacy: {
     title: "الخصوصية",

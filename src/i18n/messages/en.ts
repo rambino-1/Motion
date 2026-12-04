@@ -183,12 +183,15 @@ export const en = {
     saveStory: "Save Story image", // [NEW]
     saveSquare: "Save 4:5 image", // [NEW]
     whatsapp: "Send on WhatsApp", // [NEW]
+    tiktok: "TikTok", // [NEW]
+    tiktokSaved: "Story image saved. The moving clip isn't ready yet, so post this still.", // [NEW]
     copyLink: "Copy link", // [NEW]
     copied: "Link copied",
     nameLabel: "Your first name on links (optional)", // [NEW]
     nameHint: "So friends see who sent it. Nothing else goes in the link.", // [NEW]
     private: {
       title: "Just for you",
+      see: "See my private check",
       sub: "Private. Never on your card.",
       moneyLeft: "Left each month",
       moneyLeftNote: "After rent and what you send or save.", // [NEW]
@@ -207,7 +210,7 @@ export const en = {
       priceFree: "Free",
       priceFrom: "From",
       priceUnknown: "Price not confirmed", // [NEW]
-      unconfirmed: "Unconfirmed, may change", // [NEW]
+      pricesVary: "Prices vary, check before you go", // [NEW]
       perHead: "per person", // [NEW]
       source: "Source", // [NEW]
       checked: (date: string) => `Checked on ${date}`,
@@ -215,6 +218,9 @@ export const en = {
     social: {
       title: "Compare vibes", // [NEW]
       compareWith: (name: string | null) => (name ? `Compare with ${name}` : "Compare with your friend"),
+      compareFriend: "Compare with a friend", // [NEW]
+      pickFriend: "Which vibe did they get?", // [NEW]
+      friendName: "Their first name (optional)", // [NEW]
       addToCrew: "Add me to the crew", // [NEW]
       makeCrew: "Make a crew. See everyone's vibe.",
       crewHint: "Send it to your group. Each person adds their vibe and sends it on.", // [NEW]
@@ -237,7 +243,7 @@ export const en = {
     errorEmail: "That email doesn't look right.",
     errorPhone: "That number doesn't look right.",
     done: "Saved. Your plan is on its way.", // [NEW]
-    donePreview: "Preview mode: nothing was saved.", // [NEW]
+    doneUnavailable: "We can't send your plan just yet. Nothing was saved, and your result stays on this phone.", // [NEW]
     manage: "Manage or delete your plan", // [NEW]
   },
   offers: {
@@ -272,7 +278,7 @@ export const en = {
     delete: "Stop messages and delete my plan", // [NEW]
     deleted: "Done. Your plan and contact are deleted.", // [NEW]
     invalid: "This link isn't valid or has expired.",
-    preview: "Preview mode — nothing is saved yet.",
+    preview: "Saved plans aren't available right now. Nothing from this visit was stored.",
   },
   privacy: {
     title: "Privacy",
