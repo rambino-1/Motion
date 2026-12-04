@@ -3,12 +3,32 @@ import { en } from "@/i18n/messages/en";
 import { cardPalette } from "@/lib/vibe/cardPalette";
 import { fromCode, VIBE_COLORS, type ArchetypeId } from "@/lib/vibe/archetypes";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 const headers = {
   "content-type": "image/png",
   "cache-control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
 };
+
+async function vibePhoto(req: Request, id: string): Promise<string | null> {
+  try {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const buf = await readFile(join(process.cwd(), "public", "vibes", `${id}.jpg`));
+    return `data:image/jpeg;base64,${buf.toString("base64")}`;
+  } catch {
+    try {
+      const res = await fetch(new URL(`/vibes/${id}.jpg`, req.url));
+      if (!res.ok) return null;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return `data:image/jpeg;base64,${btoa(binary)}`;
+    } catch {
+      return null;
+    }
+  }
+}
 
 async function condensedFont() {
   try {
@@ -73,6 +93,7 @@ export async function GET(req: Request) {
   const p = cardPalette(a);
   const v = en.vibes[a];
   const name = v.name;
+  const photo = await vibePhoto(req, a);
   return new ImageResponse(
     (
       <div
@@ -98,8 +119,14 @@ export async function GET(req: Request) {
             gap: 36,
           }}
         >
-          <div style={{ display: "flex", width: 250, height: 250, borderRadius: 999, background: p.bg, border: `8px solid ${p.accent}`, alignItems: "center", justifyContent: "center" }}>
-            <div style={{ display: "flex", width: 90, height: 90, borderRadius: 999, background: p.accent }} />
+          <div style={{ display: "flex", width: 250, height: 250, borderRadius: 999, overflow: "hidden", position: "relative", border: `8px solid ${p.accent}` }}>
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} width={250} height={250} alt="" style={{ objectFit: "cover", width: 250, height: 250 }} />
+            ) : (
+              <div style={{ display: "flex", width: 250, height: 250, background: p.bg }} />
+            )}
+            <div style={{ position: "absolute", top: 0, left: 0, width: 250, height: 250, background: p.bg, opacity: 0.22, display: "flex" }} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 28 }}>
             <div style={{ display: "flex", fontSize: 22, letterSpacing: 3, opacity: 0.75 }}>{en.result.wrapped.kicker}</div>

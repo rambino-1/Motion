@@ -94,120 +94,35 @@ function grain(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.restore();
 }
 
-function paintScene(ctx: CanvasRenderingContext2D, id: ArchetypeId, cx: number, cy: number, r: number) {
-  const { bg, accent } = VIBE_COLORS[id];
+function loadPhoto(id: ArchetypeId): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `/vibes/${id}.jpg`;
+  });
+}
+
+/** Circle-cropped scene photo, with a light wash of the vibe colour. */
+function paintScene(ctx: CanvasRenderingContext2D, id: ArchetypeId, cx: number, cy: number, r: number, photo: HTMLImageElement | null) {
+  const { bg } = VIBE_COLORS[id];
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = bg;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-  ctx.strokeStyle = accent;
-  ctx.fillStyle = accent;
-  ctx.lineWidth = Math.max(6, r * 0.07);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const s = r / 100;
-  if (id === "operator") {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 46 * s, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx, cy - 32 * s);
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + 26 * s, cy + 12 * s);
-    ctx.stroke();
-  } else if (id === "rainmaker") {
-    const dots = [
-      [0, -4],
-      [-48, -36],
-      [50, -42],
-      [-54, 40],
-      [56, 46],
-    ];
-    ctx.lineWidth = 4 * s;
-    ctx.beginPath();
-    for (const [dx, dy] of dots.slice(1)) {
-      ctx.moveTo(cx, cy - 4 * s);
-      ctx.lineTo(cx + dx * s, cy + dy * s);
-    }
-    ctx.stroke();
-    for (const [dx, dy] of dots) {
-      ctx.beginPath();
-      ctx.arc(cx + dx * s, cy + dy * s, (dx === 0 ? 16 : 9) * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (id === "tastemaker") {
-    ctx.globalAlpha = 0.95;
-    ctx.beginPath();
-    ctx.arc(cx - 22 * s, cy - 12 * s, 36 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    ctx.arc(cx + 24 * s, cy - 20 * s, 28 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 0.4;
-    ctx.beginPath();
-    ctx.arc(cx + 8 * s, cy + 28 * s, 24 * s, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (id === "insider") {
-    ctx.beginPath();
-    ctx.moveTo(cx - 52 * s, cy + 56 * s);
-    ctx.lineTo(cx - 52 * s, cy - 8 * s);
-    ctx.quadraticCurveTo(cx, cy - 70 * s, cx + 52 * s, cy - 8 * s);
-    ctx.lineTo(cx + 52 * s, cy + 56 * s);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy + 4 * s, 12 * s, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (id === "anchor") {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 18 * s, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI / 3) * i - Math.PI / 2;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * 52 * s, cy + Math.sin(a) * 52 * s, 8 * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (id === "night_owl") {
-    ctx.beginPath();
-    ctx.arc(cx + 8 * s, cy - 6 * s, 40 * s, 0.6, Math.PI * 1.7, false);
-    ctx.arc(cx + 22 * s, cy - 4 * s, 26 * s, Math.PI * 1.5, 0.4, true);
-    ctx.fill();
-    for (const [dx, dy, rr] of [
-      [-42, -36, 4],
-      [-54, 8, 3],
-      [-30, 50, 3.5],
-      [50, 56, 3],
-    ] as const) {
-      ctx.beginPath();
-      ctx.arc(cx + dx * s, cy + dy * s, rr * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (id === "sun_seeker") {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 26 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (Math.PI / 4) * i;
-      ctx.moveTo(cx + Math.cos(a) * 40 * s, cy + Math.sin(a) * 40 * s);
-      ctx.lineTo(cx + Math.cos(a) * 62 * s, cy + Math.sin(a) * 62 * s);
-    }
-    ctx.stroke();
+  if (photo) {
+    const side = r * 2;
+    const scale = Math.max(side / photo.width, side / photo.height);
+    const dw = photo.width * scale;
+    const dh = photo.height * scale;
+    ctx.drawImage(photo, cx - dw / 2, cy - dh / 2, dw, dh);
   } else {
-    ctx.beginPath();
-    ctx.moveTo(cx - 54 * s, cy + 50 * s);
-    ctx.bezierCurveTo(cx - 20 * s, cy + 10 * s, cx - 30 * s, cy - 20 * s, cx - 4 * s, cy - 28 * s);
-    ctx.bezierCurveTo(cx + 24 * s, cy - 36 * s, cx + 18 * s, cy + 8 * s, cx + 40 * s, cy - 4 * s);
-    ctx.bezierCurveTo(cx + 58 * s, cy - 14 * s, cx + 52 * s, cy - 40 * s, cx + 68 * s, cy - 52 * s);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx + 68 * s, cy - 52 * s, 7 * s, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
+  ctx.fillStyle = bg;
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   ctx.restore();
 }
 
@@ -236,6 +151,7 @@ export async function renderCard(id: ArchetypeId, text: CardText, format: CardFo
   try {
     await document.fonts.ready;
   } catch {}
+  const photo = await loadPhoto(id);
 
   const condensed = [cssVar("--font-condensed"), cssVar("--font-arabic"), "sans-serif"].filter(Boolean).join(", ");
   const body = [cssVar("--font-inter"), cssVar("--font-arabic"), "sans-serif"].filter(Boolean).join(", ");
@@ -290,7 +206,7 @@ export async function renderCard(id: ArchetypeId, text: CardText, format: CardFo
   ctx.strokeStyle = p.accent;
   ctx.lineWidth = 6;
   ctx.stroke();
-  paintScene(ctx, id, cx, cy, radius);
+  paintScene(ctx, id, cx, cy, radius, photo);
   const sparks: [number, number, number][] = [
     [cx - radius - 8, cy - radius * 0.2, 14],
     [cx + radius * 0.15, cy - radius - 18, 12],
