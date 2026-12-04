@@ -58,6 +58,10 @@ body {
   letter-spacing: 0 !important;
 }
 
+.font-condensed {
+  font-family: var(--font-condensed), var(--font-arabic), system-ui, sans-serif;
+}
+
 /* ───────────────────────── Type scale ───────────────────────── */
 
 .t-mega {

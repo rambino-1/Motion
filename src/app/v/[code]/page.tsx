@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Landing } from "@/app/Landing";
 import { en } from "@/i18n/messages/en";
-import { siteOrigin } from "@/lib/site";
+import { absoluteUrl } from "@/lib/site";
 import { fromCode, VIBE_CODE } from "@/lib/vibe/archetypes";
 import { cleanName } from "@/lib/vibe/links";
 
@@ -13,13 +13,29 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const id = fromCode((await params).code);
   if (!id) return {};
   const name = cleanName((await searchParams).n);
+  const code = VIBE_CODE[id];
   const title = en.meta.friendTitle(name, en.vibes[id].name);
-  const image = `${siteOrigin()}/api/og?v=${VIBE_CODE[id]}`;
+  const description = en.vibes[id].line;
+  const pageUrl = absoluteUrl(`/v/${code}${name ? `?n=${encodeURIComponent(name)}` : ""}`);
+  const image = absoluteUrl(`/api/og?v=${code}`);
   return {
     title,
-    description: en.meta.description,
-    openGraph: { title, description: en.meta.description, images: [{ url: image, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, images: [image] },
+    description,
+    alternates: { canonical: pageUrl },
+    openGraph: {
+      title,
+      description,
+      url: pageUrl,
+      siteName: "MyVibe",
+      type: "website",
+      images: [{ url: image, width: 1200, height: 630, alt: en.vibes[id].name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 

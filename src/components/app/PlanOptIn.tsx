@@ -1,57 +1,117 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button, Checkbox, TextField } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { Answers } from "@/lib/quiz/types";
+import { isComplete, type Answers } from "@/lib/quiz/types";
 import type { ArchetypeId } from "@/lib/vibe/archetypes";
 import { track } from "@/lib/analytics";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\+?[0-9][0-9 ()-]{6,18}$/;
+const STATUS_KEY = "myvibe_plan_status";
+const EMAIL_KEY = "myvibe_plan_email";
+const STATUS_EVENT = "myvibe-plan-status";
 
+type Done = { saved: boolean; token: string | null };
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "done"; saved: boolean; token: string | null } | { kind: "error" };
 
+function readDone(): Done | null {
+  try {
+    const raw = sessionStorage.getItem(STATUS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Done;
+    if (typeof p?.saved !== "boolean") return null;
+    return { saved: p.saved, token: typeof p.token === "string" ? p.token : null };
+  } catch {
+    return null;
+  }
+}
+
+function publishDone(done: Done) {
+  try {
+    sessionStorage.setItem(STATUS_KEY, JSON.stringify(done));
+  } catch {}
+  window.dispatchEvent(new CustomEvent<Done>(STATUS_EVENT, { detail: done }));
+}
+
 /**
- * Optional "send me my plan". The only place anything is saved. Consent box is never
- * pre-ticked; the button stays disabled until it is ticked.
+ * Email opt-in for the plan. Not a gate: the result and the share stay on the page.
+ * Consent is never pre-ticked. One field, one button. The same status is shared
+ * across the result, the private check and compare so a person only sends it once.
  */
-export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; answers: Answers; defaultName: string | null }) {
+export function PlanOptIn({
+  vibe,
+  vibeName,
+  answers,
+  defaultName,
+}: {
+  vibe: ArchetypeId;
+  vibeName: string;
+  answers: Answers;
+  defaultName: string | null;
+}) {
   const { m, locale } = useI18n();
   const t = m.plan;
-  const [channel, setChannel] = useState<"email" | "whatsapp">("email");
-  const [firstName, setFirstName] = useState(defaultName ?? "");
-  const [contact, setContact] = useState("");
+  const titleId = useId();
+  const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
+  useEffect(() => {
+    const done = readDone();
+    if (done) setStatus({ kind: "done", ...done });
+    try {
+      const savedEmail = sessionStorage.getItem(EMAIL_KEY);
+      if (savedEmail) setEmail(savedEmail);
+    } catch {}
+    function onStatus(e: Event) {
+      const detail = (e as CustomEvent<Done>).detail;
+      if (detail) setStatus({ kind: "done", ...detail });
+    }
+    window.addEventListener(STATUS_EVENT, onStatus);
+    return () => window.removeEventListener(STATUS_EVENT, onStatus);
+  }, []);
+
+  const bare = vibeName.replace(/^The /, "");
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const value = contact.trim();
-    if (channel === "email" ? !EMAIL_RE.test(value) : !PHONE_RE.test(value)) {
-      setError(channel === "email" ? t.errorEmail : t.errorPhone);
+    const value = email.trim();
+    if (!EMAIL_RE.test(value)) {
+      setError(t.errorEmail);
       return;
     }
     setError(undefined);
+    try {
+      sessionStorage.setItem(EMAIL_KEY, value);
+    } catch {}
+    if (!isComplete(answers)) {
+      setError(t.needQuiz);
+      return;
+    }
     setStatus({ kind: "busy" });
     try {
       const r = await fetch("/api/plan", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ channel, contact: value, firstName: firstName.trim() || null, consent: true, locale, vibe, answers }),
+        body: JSON.stringify({
+          channel: "email",
+          contact: value,
+          firstName: defaultName,
+          consent: true,
+          locale,
+          vibe,
+          answers,
+        }),
       });
       const body = (await r.json().catch(() => null)) as { saved?: boolean; token?: string | null; reason?: string } | null;
       if (!body || (!r.ok && body.reason !== "unavailable")) throw new Error();
-      if (body.saved && body.token) {
-        track("plan_optin", { channel, vibe });
-        setStatus({ kind: "done", saved: true, token: body.token });
-        return;
-      }
-      // Database isn't connected, or the save didn't land. Honest, and not a crash.
-      setStatus({ kind: "done", saved: false, token: null });
+      const done: Done = { saved: Boolean(body.saved && body.token), token: body.token ?? null };
+      track("plan_optin", { channel: "email", vibe, saved: done.saved });
+      publishDone(done);
+      setStatus({ kind: "done", ...done });
     } catch {
       setStatus({ kind: "error" });
     }
@@ -59,8 +119,10 @@ export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; a
 
   if (status.kind === "done")
     return (
-      <section className="rounded-[24px] border border-ink/10 bg-white p-5" role="status">
-        <p className="t-h3">{status.saved ? t.done : t.doneUnavailable}</p>
+      <section className="rounded-[24px] bg-pink/10 p-4 ring-1 ring-pink/30" role="status" aria-labelledby={titleId}>
+        <p id={titleId} className="t-h3">
+          {status.saved ? t.done : t.doneUnavailable}
+        </p>
         {status.token && (
           <Link href={`/preferences?t=${status.token}`} className="t-small mt-2 inline-block text-grey underline underline-offset-4">
             {t.manage}
@@ -70,58 +132,22 @@ export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; a
     );
 
   return (
-    <section aria-labelledby="plan-title" className="rounded-[24px] border border-ink/10 bg-white p-5">
-      <h2 id="plan-title" className="t-h2 mb-1">
-        {t.title}
+    <section aria-labelledby={titleId} className="rounded-[24px] bg-pink/10 p-4 ring-1 ring-pink/40">
+      <h2 id={titleId} className="t-h3 mb-1 text-balance">
+        {vibeName ? t.offerTitle(bare) : t.offerGeneric}
       </h2>
-      <p className="t-small mb-4 text-grey">{t.sub}</p>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label={t.title} className="grid grid-cols-2 gap-2 rounded-full bg-soft p-1">
-          {(["email", "whatsapp"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={channel === c}
-              onClick={() => {
-                setChannel(c);
-                setContact("");
-                setError(undefined);
-              }}
-              className={cx(
-                "min-h-11 rounded-full text-base font-bold focus-visible:outline-3 focus-visible:outline-ink",
-                channel === c ? "bg-white shadow-sm" : "text-grey",
-              )}
-            >
-              {t[c]}
-            </button>
-          ))}
-        </div>
-        <TextField label={t.firstName} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={40} />
-        {channel === "email" ? (
-          <TextField
-            label={t.emailLabel}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            dir="ltr"
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            error={error}
-          />
-        ) : (
-          <TextField
-            label={t.phoneLabel}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            dir="ltr"
-            hint={t.phoneHint}
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            error={error}
-          />
-        )}
+      <p className="t-small mb-3 text-ink/80">{t.offerPromise}</p>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+        <TextField
+          label={t.emailLabel}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          dir="ltr"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={error}
+        />
         <Checkbox checked={consent} onChange={setConsent}>
           {t.consent}
         </Checkbox>
@@ -133,7 +159,6 @@ export function PlanOptIn({ vibe, answers, defaultName }: { vibe: ArchetypeId; a
             {m.common.error}
           </p>
         )}
-        <p className="t-small text-grey">{t.privacyLine}</p>
         <p className="t-small text-grey">{m.result.disclaimer}</p>
       </form>
     </section>

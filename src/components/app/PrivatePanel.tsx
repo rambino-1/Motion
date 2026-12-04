@@ -6,6 +6,8 @@ import { DirhamAmount, formatAmount } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
 import { countryByCode } from "@/lib/quiz/countries";
 import type { Answers } from "@/lib/quiz/types";
+import type { ArchetypeId } from "@/lib/vibe/archetypes";
+import { PlanOptIn } from "@/components/app/PlanOptIn";
 import { realityCheck } from "@/lib/vibe/money";
 import { formatDate } from "./WaysIn";
 
@@ -16,7 +18,17 @@ type Fx = { rate: number; currency: string; provider: string; date: string } | "
  * for it, so a screenshot of the card doesn't catch the numbers. Lives only
  * on this screen; never on a card, link, compare or crew screen.
  */
-export function PrivatePanel({ answers }: { answers: Answers }) {
+export function PrivatePanel({
+  answers,
+  vibe,
+  vibeName,
+  defaultName,
+}: {
+  answers: Answers;
+  vibe: ArchetypeId;
+  vibeName: string;
+  defaultName: string | null;
+}) {
   const { m, locale } = useI18n();
   const t = m.result.private;
   const r = realityCheck(answers);
@@ -91,6 +103,7 @@ export function PrivatePanel({ answers }: { answers: Answers }) {
               + {t.homeAdd}
             </Link>
           )}
+          <PlanOptIn vibe={vibe} vibeName={vibeName} answers={answers} defaultName={defaultName} />
         </div>
       )}
     </section>

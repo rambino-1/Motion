@@ -3,10 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
+import { PlanOptIn } from "@/components/app/PlanOptIn";
 import { VibeCard } from "@/components/app/VibeCard";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useQuiz } from "@/lib/quiz/QuizProvider";
+import { isComplete } from "@/lib/quiz/types";
 import { absoluteUrl } from "@/lib/site";
+import { resolveVibe } from "@/lib/vibe/resolve";
 import { comparePath, parseMember } from "@/lib/vibe/links";
 import { track } from "@/lib/analytics";
 
@@ -18,6 +22,7 @@ import { track } from "@/lib/analytics";
 export function Compare({ a: rawA, b: rawB }: { a: string; b: string }) {
   const { m } = useI18n();
   const router = useRouter();
+  const quiz = useQuiz();
   const isMine = useSearchParams().get("me") === "a";
   const [copied, setCopied] = useState(false);
   const A = parseMember(rawA);
@@ -39,6 +44,8 @@ export function Compare({ a: rawA, b: rawB }: { a: string; b: string }) {
   const pairLine = (aName: string | null) =>
     A.id === B.id ? m.compare.same : m.compare.line(aName, m.vibes[A.id].pair, bLabel, m.vibes[B.id].pair);
   const line = pairLine(aLabel);
+  const own = isComplete(quiz.answers) ? resolveVibe(quiz.answers) : null;
+  const offerVibe = own ?? A.id;
 
   async function share() {
     const url = absoluteUrl(comparePath(A!, B!));
@@ -65,6 +72,12 @@ export function Compare({ a: rawA, b: rawB }: { a: string; b: string }) {
         <p className="t-h2" aria-live="polite">
           {line}
         </p>
+        <PlanOptIn
+          vibe={offerVibe}
+          vibeName={own ? m.vibes[offerVibe].name : ""}
+          answers={quiz.answers}
+          defaultName={quiz.myName}
+        />
         <Button onClick={share}>{copied ? m.result.copied : m.compare.shareCta}</Button>
         <Button variant="secondary" onClick={() => router.push(isMine ? "/result" : "/")}>
           {isMine ? m.common.back : m.compare.yours}

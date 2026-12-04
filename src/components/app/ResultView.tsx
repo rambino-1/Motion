@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
-import { VibeCard } from "@/components/app/VibeCard";
+import { CardCarousel, type Slide } from "@/components/app/CardCarousel";
 import { PrivatePanel } from "@/components/app/PrivatePanel";
 import { WaysIn } from "@/components/app/WaysIn";
 import { PlanOptIn } from "@/components/app/PlanOptIn";
@@ -14,6 +14,7 @@ import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { ARCHETYPES, OFFERS, type ArchetypeId } from "@/lib/vibe/archetypes";
 import { cleanName, comparePath, crewPath, friendPath, MAX_CREW, type Member } from "@/lib/vibe/links";
 import { downloadBlob, renderCard, type CardFormat } from "@/lib/vibe/shareImage";
+import { INSTAGRAM_STORIES_URL, isMobileUa, shareCaption, whatsappOpenUrl, whatsappWebUrl } from "@/lib/vibe/shareTargets";
 import { absoluteUrl } from "@/lib/site";
 import { track } from "@/lib/analytics";
 
@@ -29,21 +30,37 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   const [nameDraft, setNameDraft] = useState(myName ?? "");
   const [copied, setCopied] = useState(false);
   const [tiktokNote, setTiktokNote] = useState(false);
+  const [storyNote, setStoryNote] = useState(false);
   const [picking, setPicking] = useState(false);
   const [friendDraft, setFriendDraft] = useState("");
-  // Pre-render the Story image so Share can hand it to the share sheet straight from the tap.
-  const story = useRef<{ key: string; blob: Blob } | null>(null);
-  const cardKey = `${vibe}-${locale}`;
+  // Pre-render both cards so a tap can hand the file to the share sheet immediately.
+  const cards = useRef<{ key: string; story?: Blob; portrait?: Blob }>({ key: "" });
 
   const me = { id: vibe, name: myName };
   const link = () => absoluteUrl(friendPath(vibe, myName));
-  const cardText = { label: m.result.yourVibe, name: v.name, line: v.line, places: v.places };
+  const w = m.result.wrapped;
+  const fridayId = answers.friday ?? vibe;
+  const bonusId = answers.bonus ?? vibe;
+  const cardText = {
+    label: w.kicker,
+    name: v.name,
+    line: v.line,
+    places: v.places,
+    fridayLabel: w.friday,
+    fridayValue: m.vibes[fridayId].friday.label,
+    bonusLabel: w.bonus,
+    bonusValue: m.vibes[bonusId].bonus.label,
+    firstName: myName,
+    tab: w.tab(v.name),
+  };
+  const cardKey = `${vibe}-${locale}-${fridayId}-${bonusId}-${myName ?? ""}`;
 
   useEffect(() => {
     let live = true;
-    renderCard(vibe, cardText, "story", dir === "rtl")
-      .then((blob) => {
-        if (live) story.current = { key: cardKey, blob };
+    const rtl = dir === "rtl";
+    Promise.all([renderCard(vibe, cardText, "story", rtl), renderCard(vibe, cardText, "portrait", rtl)])
+      .then(([story, portrait]) => {
+        if (live) cards.current = { key: cardKey, story, portrait };
       })
       .catch(() => {});
     return () => {
@@ -52,15 +69,29 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardKey]);
 
+  async function storyFile() {
+    const blob = cards.current.key === cardKey && cards.current.story ? cards.current.story : await renderCard(vibe, cardText, "story", dir === "rtl");
+    return new File([blob], `myvibe-${vibe}-story.png`, { type: "image/png" });
+  }
+
+  async function portraitFile() {
+    const blob =
+      cards.current.key === cardKey && cards.current.portrait ? cards.current.portrait : await renderCard(vibe, cardText, "portrait", dir === "rtl");
+    return new File([blob], `myvibe-${vibe}-portrait.png`, { type: "image/png" });
+  }
+
+  function caption() {
+    return shareCaption(m.result.shareText(v.name), link());
+  }
+
   async function share() {
     const text = m.result.shareText(v.name);
     const url = link();
-    const blob = story.current?.key === cardKey ? story.current.blob : null;
-    const file = blob ? new File([blob], `myvibe-${vibe}.png`, { type: "image/png" }) : null;
+    const file = await storyFile().catch(() => null);
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
         track("share_tap", { method: "web_share_image", vibe });
-        await navigator.share({ files: [file], text: `${text} ${url}` });
+        await navigator.share({ files: [file], text: shareCaption(text, url) });
         return;
       }
       if (navigator.share) {
@@ -71,12 +102,61 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
     }
-    whatsapp();
+    openWhatsApp(shareCaption(text, url));
   }
 
-  function whatsapp() {
+  /**
+   * Story image via the system share sheet (Instagram Stories is on that sheet
+   * when the app is installed). If the browser cannot share a file, save the
+   * 1080×1920 card and open Instagram. That URL does not attach the image.
+   */
+  async function shareToStory() {
+    track("share_tap", { method: "instagram_story", vibe });
+    setStoryNote(false);
+    const file = await storyFile();
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: caption(), title: "MyVibe" });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
+    }
+    downloadBlob(file, `myvibe-${vibe}-story-${locale}.png`);
+    if (isMobileUa(navigator.userAgent)) window.location.href = INSTAGRAM_STORIES_URL;
+    setStoryNote(true);
+  }
+
+  function openWhatsApp(text: string) {
+    const mobile = isMobileUa(navigator.userAgent);
+    if (!mobile) {
+      window.open(whatsappWebUrl(text), "_blank", "noopener");
+      return;
+    }
+    window.location.href = whatsappOpenUrl(text, true);
+    window.setTimeout(() => {
+      if (!document.hidden) window.location.href = whatsappWebUrl(text);
+    }, 900);
+  }
+
+  /**
+   * Where the browser can share a file, the 4:5 card goes out with the message
+   * (WhatsApp is on the sheet). Otherwise one tap opens WhatsApp with the text
+   * and the friend link. wa.me cannot carry an image.
+   */
+  async function whatsapp() {
     track("share_tap", { method: "whatsapp", vibe });
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${m.result.shareText(v.name)} ${link()}`)}`, "_blank", "noopener");
+    const text = caption();
+    const file = await portraitFile().catch(() => null);
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text, title: "MyVibe" });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+      }
+    }
+    openWhatsApp(text);
   }
 
   /**
@@ -87,9 +167,8 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   async function tiktok() {
     track("share_tap", { method: "tiktok", vibe });
     setTiktokNote(false);
-    const blob = story.current?.key === cardKey ? story.current.blob : await renderCard(vibe, cardText, "story", dir === "rtl");
-    const file = new File([blob], `myvibe-${vibe}-story.png`, { type: "image/png" });
-    const text = `${m.result.shareText(v.name)} ${link()}`;
+    const file = await storyFile();
+    const text = caption();
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text, title: "MyVibe" });
@@ -98,7 +177,7 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
     }
-    downloadBlob(blob, `myvibe-${vibe}-story-${locale}.png`);
+    downloadBlob(file, `myvibe-${vibe}-story-${locale}.png`);
     setTiktokNote(true);
   }
 
@@ -122,19 +201,43 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   }
 
   const crewFull = (social.crew?.length ?? 0) >= MAX_CREW;
+  const slides: Slide[] = [
+    { kind: "vibe", id: vibe, name: v.name, line: v.line, stats: { fridayLabel: w.friday, fridayValue: cardText.fridayValue, bonusLabel: w.bonus, bonusValue: cardText.bonusValue, firstName: myName, tab: cardText.tab } },
+    { kind: "friday", id: vibe, kicker: w.yourFriday, title: cardText.fridayValue, body: m.vibes[fridayId].friday.flavor },
+    {
+      kind: "compare",
+      id: vibe,
+      title: w.compareTitle,
+      body: w.compareBody,
+      cta: w.compareCta,
+      onClick: () => {
+        setPicking(true);
+        document.getElementById("social-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    },
+  ];
 
   return (
     <AppShell footer={false} fullHeight={false}>
       <div className="flex flex-col gap-8 pt-6 pb-4">
         {/* 1. The card, then Share as the main button. */}
         <section className="flex flex-col gap-4">
-          <VibeCard id={vibe} label={m.result.youAre} headingId="vibe-name" pop />
+          <CardCarousel slides={slides} label={v.name} />
+          <PlanOptIn vibe={vibe} vibeName={v.name} answers={answers} defaultName={myName} />
           <Button onClick={share}>
             {m.result.shareCta}
             <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
               <path d="M10 13V3m0 0L6 7m4-4 4 4M4 11v5h12v-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Button>
+          <Button variant="secondary" onClick={shareToStory}>
+            {m.result.shareStory}
+          </Button>
+          {storyNote && (
+            <p className="t-small text-grey" role="status">
+              {m.result.storySaved}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" className="min-h-12 px-3 text-[0.9375rem]" onClick={() => save("story")}>
               {m.result.saveStory}
@@ -168,8 +271,8 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
           />
         </section>
 
-        {/* 2. Private reality check. */}
-        <PrivatePanel answers={answers} />
+        {/* 2. Private reality check. The plan is offered again at the end of it. */}
+        <PrivatePanel answers={answers} vibe={vibe} vibeName={v.name} defaultName={myName} />
 
         {/* 3. Ways in, from free to treat. */}
         <WaysIn vibe={vibe} />
@@ -241,10 +344,7 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
           <p className="t-small text-grey">{m.result.social.crewHint}</p>
         </section>
 
-        {/* 5. Optional plan. */}
-        <PlanOptIn vibe={vibe} answers={answers} defaultName={myName} />
-
-        {/* 6. Partner offers: labelled Ad, collapsed, last. Hidden while there are none. */}
+        {/* Partner offers: labelled Ad, collapsed, last. Hidden while there are none. */}
         <Offers vibe={vibe} />
 
         <div className="flex flex-col items-center gap-2">
