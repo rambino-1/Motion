@@ -7,6 +7,7 @@ import {
   whatsappAppUrl,
   whatsappOpenUrl,
   whatsappWebUrl,
+  splitDisplayName,
 } from "./shareTargets.ts";
 
 const text = "My Dubai vibe: The Anchor. What's yours? https://myvibe.ae/v/an";
@@ -40,5 +41,11 @@ describe("share targets", () => {
   it("does not pretend the Instagram URL can carry the image", () => {
     assert.equal(INSTAGRAM_STORIES_URL.includes("source_application"), false);
     assert.equal(INSTAGRAM_STORIES_URL, "instagram-stories://share");
+  });
+
+  it("splits a vibe name onto two lines without adding words", () => {
+    assert.deepEqual(splitDisplayName("The Anchor"), ["The", "Anchor"]);
+    assert.deepEqual(splitDisplayName("Night Owl"), ["Night", "Owl"]);
+    assert.deepEqual(splitDisplayName("من أهل الدار"), ["من", "أهل الدار"]);
   });
 });

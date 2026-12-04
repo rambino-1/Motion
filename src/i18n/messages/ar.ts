@@ -167,6 +167,16 @@ export const ar: Messages = {
     shareCta: "شاركه",
     shareStory: "شارك في الستوري", // [NEW] [needs native Gulf Arabic check]
     storySaved: "انحفظت الصورة. افتح إنستغرام وحطها في الستوري.", // [NEW] [needs native Gulf Arabic check]
+    wrapped: {
+      kicker: "فايبي",
+      tab: (name: string) => `فايبي 2026 · ${name}`, // [needs native Gulf Arabic check]
+      friday: "الجمعة",
+      bonus: "حركتك", // [needs native Gulf Arabic check]
+      yourFriday: "جمعتك",
+      compareTitle: "جيب صديق", // [needs native Gulf Arabic check]
+      compareBody: "حط بطاقتك جنب بطاقته.", // [needs native Gulf Arabic check]
+      compareCta: "قارن",
+    },
     shareText: (vibe: string) => `فايبي في دبي: ${vibe}. وأنت؟`, // [NEW]
     saveStory: "احفظ صورة الستوري", // [NEW]
     saveSquare: "احفظ صورة 4:5", // [NEW]

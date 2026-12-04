@@ -182,6 +182,16 @@ export const en = {
     shareText: (vibe: string) => `My Dubai vibe: ${vibe}. What's yours?`,
     shareStory: "Share to Story", // [NEW]
     storySaved: "Image saved. Open Instagram and add it to your Story.", // [NEW]
+    wrapped: {
+      kicker: "MY VIBE",
+      tab: (name: string) => `MY VIBE 2026 · ${name}`,
+      friday: "FRIDAY",
+      bonus: "BONUS MOVE",
+      yourFriday: "YOUR FRIDAY",
+      compareTitle: "Bring a friend",
+      compareBody: "Put your card next to theirs.",
+      compareCta: "Compare",
+    },
     saveStory: "Save Story image", // [NEW]
     saveSquare: "Save 4:5 image", // [NEW]
     whatsapp: "Send on WhatsApp", // [NEW]

@@ -35,3 +35,11 @@ export function whatsappOpenUrl(text: string, mobile: boolean): string {
 
 /** Opens Instagram. Does not attach an image. See the file comment. */
 export const INSTAGRAM_STORIES_URL = "instagram-stories://share";
+
+/** Two display lines: "The Anchor" → ["The", "Anchor"]. */
+export function splitDisplayName(name: string): string[] {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return [name.trim() || name];
+  if (parts.length === 2) return parts;
+  return [parts[0], parts.slice(1).join(" ")];
+}

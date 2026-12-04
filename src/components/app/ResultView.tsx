@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
-import { VibeCard } from "@/components/app/VibeCard";
+import { CardCarousel, type Slide } from "@/components/app/CardCarousel";
 import { PrivatePanel } from "@/components/app/PrivatePanel";
 import { WaysIn } from "@/components/app/WaysIn";
 import { PlanOptIn } from "@/components/app/PlanOptIn";
@@ -35,11 +35,25 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   const [friendDraft, setFriendDraft] = useState("");
   // Pre-render both cards so a tap can hand the file to the share sheet immediately.
   const cards = useRef<{ key: string; story?: Blob; portrait?: Blob }>({ key: "" });
-  const cardKey = `${vibe}-${locale}`;
 
   const me = { id: vibe, name: myName };
   const link = () => absoluteUrl(friendPath(vibe, myName));
-  const cardText = { label: m.result.yourVibe, name: v.name, line: v.line, places: v.places };
+  const w = m.result.wrapped;
+  const fridayId = answers.friday ?? vibe;
+  const bonusId = answers.bonus ?? vibe;
+  const cardText = {
+    label: w.kicker,
+    name: v.name,
+    line: v.line,
+    places: v.places,
+    fridayLabel: w.friday,
+    fridayValue: m.vibes[fridayId].friday.label,
+    bonusLabel: w.bonus,
+    bonusValue: m.vibes[bonusId].bonus.label,
+    firstName: myName,
+    tab: w.tab(v.name),
+  };
+  const cardKey = `${vibe}-${locale}-${fridayId}-${bonusId}-${myName ?? ""}`;
 
   useEffect(() => {
     let live = true;
@@ -187,13 +201,28 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   }
 
   const crewFull = (social.crew?.length ?? 0) >= MAX_CREW;
+  const slides: Slide[] = [
+    { kind: "vibe", id: vibe, name: v.name, line: v.line, stats: { fridayLabel: w.friday, fridayValue: cardText.fridayValue, bonusLabel: w.bonus, bonusValue: cardText.bonusValue, firstName: myName, tab: cardText.tab } },
+    { kind: "friday", id: vibe, kicker: w.yourFriday, title: cardText.fridayValue, body: m.vibes[fridayId].friday.flavor },
+    {
+      kind: "compare",
+      id: vibe,
+      title: w.compareTitle,
+      body: w.compareBody,
+      cta: w.compareCta,
+      onClick: () => {
+        setPicking(true);
+        document.getElementById("social-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    },
+  ];
 
   return (
     <AppShell footer={false} fullHeight={false}>
       <div className="flex flex-col gap-8 pt-6 pb-4">
         {/* 1. The card, then Share as the main button. */}
         <section className="flex flex-col gap-4">
-          <VibeCard id={vibe} label={m.result.youAre} headingId="vibe-name" pop />
+          <CardCarousel slides={slides} label={v.name} />
           <PlanOptIn vibe={vibe} vibeName={v.name} answers={answers} defaultName={myName} />
           <Button onClick={share}>
             {m.result.shareCta}
