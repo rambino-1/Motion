@@ -180,6 +180,8 @@ export const en = {
     yourVibe: "My Dubai vibe", // card label [NEW]
     shareCta: "Share it",
     shareText: (vibe: string) => `My Dubai vibe: ${vibe}. What's yours?`,
+    shareStory: "Share to Story", // [NEW]
+    storySaved: "Image saved. Open Instagram and add it to your Story.", // [NEW]
     saveStory: "Save Story image", // [NEW]
     saveSquare: "Save 4:5 image", // [NEW]
     whatsapp: "Send on WhatsApp", // [NEW]
@@ -230,7 +232,11 @@ export const en = {
   },
   plan: {
     title: "Want your plan? Send it to me.",
+    offerTitle: (vibe: string) => `Get your ${vibe} Dubai plan`,
+    offerGeneric: "Get your Dubai plan", // [NEW]
+    offerPromise: "The places and what to do next, in one email.", // [NEW]
     sub: "Your vibe, your numbers and your ways in, in one message.", // [NEW]
+    needQuiz: "Finish the quiz first, so the plan has your answers.", // [NEW]
     email: "Email",
     whatsapp: "WhatsApp",
     firstName: "First name (optional)",

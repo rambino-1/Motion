@@ -14,7 +14,10 @@ export async function GET(req: Request) {
   const a = fromCode(sp.get("v"));
   const b = fromCode(sp.get("b"));
   const size = { width: 1200, height: 630 };
-  const headers = { "cache-control": "public, max-age=86400, immutable" };
+  const headers = {
+    "content-type": "image/png",
+    "cache-control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+  };
 
   if (a && b) {
     return new ImageResponse(

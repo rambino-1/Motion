@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/site.test.ts src/lib/vibe/money.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/site.test.ts src/lib/vibe/money.test.ts src/lib/vibe/shareTargets.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
