@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
 import { isComplete } from "@/lib/quiz/types";
 import { ARCHETYPES, VIBE_COLORS } from "@/lib/vibe/archetypes";
+import { absoluteUrl } from "@/lib/site";
 import { crewPath, MAX_CREW, parseCrew } from "@/lib/vibe/links";
 import { resolveVibe } from "@/lib/vibe/resolve";
 import { track } from "@/lib/analytics";
@@ -43,7 +44,7 @@ export function Crew({ raw }: { raw: string }) {
   const full = members.length >= MAX_CREW;
 
   async function share() {
-    const url = window.location.origin + crewPath(members);
+    const url = absoluteUrl(crewPath(members));
     track("share_tap", { method: "crew", size: members.length });
     try {
       if (navigator.share) {

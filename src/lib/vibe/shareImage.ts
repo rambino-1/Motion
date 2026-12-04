@@ -64,20 +64,18 @@ export async function renderCard(id: ArchetypeId, text: CardText, format: CardFo
   const display = [cssVar("--font-inter-tight"), cssVar("--font-arabic"), "system-ui", "sans-serif"].filter(Boolean).join(", ");
   const body = [cssVar("--font-inter"), cssVar("--font-arabic"), "system-ui", "sans-serif"].filter(Boolean).join(", ");
 
-  // Background + the same two-shape badge as the on-screen card.
+  // Background. Top disc stays inside the story safe zone (its top edge is y = 269).
+  // The ring is drawn later, in the gap under the chips, so it can't cross them.
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, f.w, f.h);
   ctx.fillStyle = c.accent;
   ctx.globalAlpha = 0.9;
+  const blobR = format === "story" ? 150 : 120;
+  const blobCy = format === "story" ? f.top + blobR : 180;
+  const blobCx = rtl ? blobR + 24 : f.w - blobR - 24;
   ctx.beginPath();
-  ctx.arc(rtl ? 120 : f.w - 120, f.top + 40, 260, 0, Math.PI * 2);
+  ctx.arc(blobCx, blobCy, blobR, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 70;
-  ctx.strokeStyle = c.accent;
-  ctx.beginPath();
-  ctx.arc(rtl ? f.w - 60 : 60, f.bottom - 120, 260, 0, Math.PI * 2);
-  ctx.stroke();
   ctx.globalAlpha = 1;
 
   const pad = 96;
@@ -139,20 +137,44 @@ export async function renderCard(id: ArchetypeId, text: CardText, format: CardFo
     y += chipH + 2;
   }
 
-  // Wordmark + domain at the bottom of the safe zone (always LTR).
+  // Wordmark sits well inside the story safe zone (y <= 1536), not on the crop line.
+  const footerY = format === "story" ? f.bottom - 108 : f.h - 96;
+  // Ring lives in the band between the chips and the wordmark, tucked into the
+  // start corner. Same placement for every archetype.
+  const gapTop = y + 16;
+  const gapBot = footerY - 80;
+  const room = gapBot - gapTop;
+  ctx.strokeStyle = c.accent;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = format === "story" ? 20 : 16;
+  ctx.beginPath();
+  if (room > 56) {
+    const r = Math.min(format === "story" ? 72 : 52, (room - 12) / 2);
+    const cy = (gapTop + gapBot) / 2;
+    const cx = rtl ? f.w - 20 : 20;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  } else {
+    const cx = rtl ? f.w + 36 : -36;
+    ctx.arc(cx, footerY - 10, 64, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // Wordmark + domain (always LTR).
   ctx.direction = "ltr";
   ctx.textAlign = "left";
+  ctx.fillStyle = c.on;
   ctx.font = `900 64px ${display}`;
-  ctx.fillText("MyVibe", pad, f.bottom - 40);
+  ctx.fillText("MyVibe", pad, footerY);
   const mw = ctx.measureText("MyVibe").width;
   ctx.fillStyle = "#FF3D8B";
   ctx.beginPath();
-  ctx.arc(pad + mw + 16, f.bottom - 52, 11, 0, Math.PI * 2);
+  ctx.arc(pad + mw + 16, footerY - 12, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = c.on;
   ctx.textAlign = "right";
   ctx.font = `700 44px ${body}`;
-  ctx.fillText(SITE_DOMAIN, f.w - pad, f.bottom - 44);
+  ctx.fillText(SITE_DOMAIN, f.w - pad, footerY - 4);
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
 }

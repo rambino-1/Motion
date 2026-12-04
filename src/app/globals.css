@@ -74,6 +74,7 @@ body {
   font-size: clamp(2.5rem, 11vw, 3.5rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 .t-h2 {
   font-family: var(--font-display);

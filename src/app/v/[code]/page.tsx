@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Landing } from "@/app/Landing";
 import { en } from "@/i18n/messages/en";
+import { siteOrigin } from "@/lib/site";
 import { fromCode, VIBE_CODE } from "@/lib/vibe/archetypes";
 import { cleanName } from "@/lib/vibe/links";
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!id) return {};
   const name = cleanName((await searchParams).n);
   const title = en.meta.friendTitle(name, en.vibes[id].name);
-  const image = `/api/og?v=${VIBE_CODE[id]}`;
+  const image = `${siteOrigin()}/api/og?v=${VIBE_CODE[id]}`;
   return {
     title,
     description: en.meta.description,

@@ -11,14 +11,11 @@ import { PlanOptIn } from "@/components/app/PlanOptIn";
 import { Button, TextField } from "@/components/ui";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useQuiz } from "@/lib/quiz/QuizProvider";
-import { OFFERS, type ArchetypeId } from "@/lib/vibe/archetypes";
-import { cleanName, comparePath, crewPath, friendPath, MAX_CREW } from "@/lib/vibe/links";
+import { ARCHETYPES, OFFERS, type ArchetypeId } from "@/lib/vibe/archetypes";
+import { cleanName, comparePath, crewPath, friendPath, MAX_CREW, type Member } from "@/lib/vibe/links";
 import { downloadBlob, renderCard, type CardFormat } from "@/lib/vibe/shareImage";
+import { absoluteUrl } from "@/lib/site";
 import { track } from "@/lib/analytics";
-
-function origin() {
-  return process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-}
 
 /**
  * Result screen, in the order set by CLAUDE.md rule 6:
@@ -31,12 +28,15 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   const v = m.vibes[vibe];
   const [nameDraft, setNameDraft] = useState(myName ?? "");
   const [copied, setCopied] = useState(false);
+  const [tiktokNote, setTiktokNote] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [friendDraft, setFriendDraft] = useState("");
   // Pre-render the Story image so Share can hand it to the share sheet straight from the tap.
   const story = useRef<{ key: string; blob: Blob } | null>(null);
   const cardKey = `${vibe}-${locale}`;
 
   const me = { id: vibe, name: myName };
-  const link = () => origin() + friendPath(vibe, myName);
+  const link = () => absoluteUrl(friendPath(vibe, myName));
   const cardText = { label: m.result.yourVibe, name: v.name, line: v.line, places: v.places };
 
   useEffect(() => {
@@ -77,6 +77,34 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
   function whatsapp() {
     track("share_tap", { method: "whatsapp", vibe });
     window.open(`https://wa.me/?text=${encodeURIComponent(`${m.result.shareText(v.name)} ${link()}`)}`, "_blank", "noopener");
+  }
+
+  /**
+   * TikTok has no web upload from this page, and the 6–8s name-reveal clip
+   * isn't designed yet. This hands over the 1080×1920 still (the TikTok frame)
+   * via the share sheet, or saves it with an honest note.
+   */
+  async function tiktok() {
+    track("share_tap", { method: "tiktok", vibe });
+    setTiktokNote(false);
+    const blob = story.current?.key === cardKey ? story.current.blob : await renderCard(vibe, cardText, "story", dir === "rtl");
+    const file = new File([blob], `myvibe-${vibe}-story.png`, { type: "image/png" });
+    const text = `${m.result.shareText(v.name)} ${link()}`;
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, title: "MyVibe" });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return;
+    }
+    downloadBlob(blob, `myvibe-${vibe}-story-${locale}.png`);
+    setTiktokNote(true);
+  }
+
+  function openCompare(friend: Member) {
+    track("compare_tap", { vibe });
+    router.push(comparePath(me, friend) + "&me=a");
   }
 
   async function save(format: CardFormat) {
@@ -121,6 +149,14 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
               {copied ? m.result.copied : m.result.copyLink}
             </Button>
           </div>
+          <Button variant="secondary" onClick={tiktok}>
+            {m.result.tiktok}
+          </Button>
+          {tiktokNote && (
+            <p className="t-small text-grey" role="status">
+              {m.result.tiktokSaved}
+            </p>
+          )}
           <TextField
             label={m.result.nameLabel}
             hint={m.result.nameHint}
@@ -143,23 +179,44 @@ export function ResultView({ vibe }: { vibe: ArchetypeId }) {
           <h2 id="social-title" className="t-h2">
             {m.result.social.title}
           </h2>
-          {social.from && (
-            <Button
-              onClick={() => {
-                track("compare_tap", { vibe });
-                router.push(comparePath(me, social.from!) + "&me=a");
-              }}
-            >
-              {m.result.social.compareWith(social.from.name)}
+          {social.from ? (
+            <Button onClick={() => openCompare(social.from!)}>{m.result.social.compareWith(social.from.name)}</Button>
+          ) : (
+            <Button variant={picking ? "secondary" : "primary"} aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
+              {m.result.social.compareFriend}
             </Button>
           )}
+          {picking && !social.from && (
+            <div className="flex flex-col gap-3 rounded-[20px] bg-soft p-4">
+              <p className="font-bold">{m.result.social.pickFriend}</p>
+              <TextField
+                label={m.result.social.friendName}
+                value={friendDraft}
+                maxLength={20}
+                autoComplete="off"
+                onChange={(e) => setFriendDraft(e.target.value)}
+              />
+              <div role="list" className="grid grid-cols-2 gap-2">
+                {ARCHETYPES.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => openCompare({ id, name: cleanName(friendDraft) })}
+                    className="min-h-12 rounded-[16px] bg-white px-3 text-start text-sm font-bold focus-visible:outline-3 focus-visible:outline-ink"
+                  >
+                    {m.vibes[id].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {social.crew && social.inCrew ? (
-            <Button variant={social.from ? "secondary" : "primary"} onClick={() => router.push(crewPath(social.crew!))}>
+            <Button variant="secondary" onClick={() => router.push(crewPath(social.crew!))}>
               {m.crew.title}
             </Button>
           ) : social.crew && !crewFull ? (
             <Button
-              variant={social.from ? "secondary" : "primary"}
+              variant="secondary"
               onClick={() => {
                 const crew = [...social.crew!, me];
                 track("crew_join", { size: crew.length });

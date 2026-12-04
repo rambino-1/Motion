@@ -23,11 +23,12 @@ export function AppShell({
   fullHeight?: boolean;
 }) {
   const { locale, setLocale, m } = useI18n();
-  const preview = !isSupabaseConfigured;
+  // Developer note only. Production and preview deploys (NODE_ENV=production) stay quiet.
+  const showDevBanner = process.env.NODE_ENV !== "production" && !isSupabaseConfigured;
 
   return (
     <div className={cx("flex flex-col", fullHeight && "min-h-dvh")}>
-      {preview && (
+      {showDevBanner && (
         <p className="bg-ink px-4 py-1.5 text-center text-xs font-semibold text-white" role="status">
           {m.common.previewMode}
         </p>

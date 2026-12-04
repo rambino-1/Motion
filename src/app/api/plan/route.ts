@@ -55,7 +55,8 @@ export async function POST(req: Request) {
   const vibe = resolveVibe(answers)!;
 
   const db = getAdmin();
-  if (!db) return NextResponse.json({ ok: true, saved: false, token: null, vibe }); // preview mode
+  // No database yet: don't pretend the plan was saved. The form explains that softly.
+  if (!db) return NextResponse.json({ ok: false, saved: false, reason: "unavailable", vibe });
 
   const { data, error } = await db
     .from("myvibe_plans")

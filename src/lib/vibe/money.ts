@@ -27,7 +27,7 @@ export function sendSaveAmount(base: number, s: SendSave): number {
 }
 
 export type RealityCheck = {
-  /** AED per month after rent and what's sent home or saved. Can be negative. */
+  /** AED per month: pay − rent − the amount sent or saved. Can be negative. Not the chip itself. */
   moneyLeft: number;
   /** Rent as a percentage of pay, one decimal. null when pay is 0. */
   housingShare: number | null;

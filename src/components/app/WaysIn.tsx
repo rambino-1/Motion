@@ -37,7 +37,7 @@ export function WaysIn({ vibe }: { vibe: ArchetypeId }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="t-label mb-0.5 text-grey">{t[k]}</p>
-              <p className="font-semibold leading-snug">{text[k]}</p>
+              <p className="font-semibold leading-snug text-balance">{text[k]}</p>
               <Price way={ways[k]} />
             </div>
           </li>
@@ -49,9 +49,10 @@ export function WaysIn({ vibe }: { vibe: ArchetypeId }) {
 }
 
 function Price({ way }: { way: WayIn }) {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const t = m.result.ways;
   const p = way.price;
+  const sep = locale === "ar" ? "، " : ", ";
   return (
     <p className="t-small mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ink/80">
       <span className="font-bold">
@@ -70,10 +71,12 @@ function Price({ way }: { way: WayIn }) {
           </span>
         )}
       </span>
-      {p && !way.confirmed && <span className="text-grey">· {t.unconfirmed}</span>}
+      {p && p.kind === "aed" && !way.confirmed && <span className="text-grey">· {t.pricesVary}</span>}
       {way.source && (
         <a href={way.source.url} target="_blank" rel="noopener noreferrer" className="text-grey underline underline-offset-2">
-          {t.source}: <span dir="ltr">{way.source.name}, {way.source.date}</span>
+          {t.source}: {way.source.name[locale]}
+          {sep}
+          {way.source.date[locale]}
         </a>
       )}
     </p>
