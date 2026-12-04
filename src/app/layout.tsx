@@ -12,7 +12,7 @@ const interTight = Inter_Tight({ subsets: ["latin"], weight: ["800", "900"], var
 // Arabic: IBM Plex Sans Arabic (SIL Open Font License 1.1 — OK to bundle).
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "700"], variable: "--font-arabic", display: "swap" });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://myvibe.ae";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
